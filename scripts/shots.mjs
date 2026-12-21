@@ -33,13 +33,21 @@ await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, de
 await b.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 
+const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null; // e.g. ONLY='^1[45]'
 async function shot(name, url, js, { full = false } = {}) {
+  if (only && !only.test(name)) return;
   await b.send('Page.navigate', { url: 'about:blank' });
   await sleep(100);
   await b.send('Page.navigate', { url: base + url });
   await sleep(900);
   if (js) {
-    await b.send('Runtime.evaluate', { expression: js, awaitPromise: true });
+    for (let i = 0; i < 30; i++) {
+      const { result } = await b.send('Runtime.evaluate', { expression: 'typeof __cb', returnByValue: true });
+      if (result.value === 'object' || !url.includes('demo')) break;
+      await sleep(100);
+    }
+    const r = await b.send('Runtime.evaluate', { expression: js, awaitPromise: true });
+    if (r.exceptionDetails) errors.push(`${name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
     await sleep(700);
   }
   const params = { format: 'png' };
@@ -58,7 +66,7 @@ await shot('01-closet', `?demo&${W}#closet`);
 await shot('02-today-flatlay', `?demo&${W}&seed=7#today`);
 await shot('03-today-swipe', `?demo&weather=warm&seed=3&mode=swipe#today`);
 await shot('04-item-editor', `?demo&${W}#closet`, `__cb.openItem(__cb.state().items[0].id)`);
-await shot('05-add-by-name', `?demo&${W}#closet`, `__cb.openItem(null, {}); const n=document.querySelector('#item-name'); n.value='Lilac puffer jacket'; n.dispatchEvent(new Event('change',{bubbles:true}));`);
+await shot('05-add-by-name', `?demo&${W}#closet`, `__cb.openItem(null, {}); const n=document.querySelector('#item-name'); n.value='Cream and navy striped tee'; n.dispatchEvent(new Event('change',{bubbles:true}));`);
 await shot('06-lookbook', `?demo&${W}#looks`);
 await shot('07-diary', `?demo&${W}&looks=diary#looks`);
 await shot('08-wishlist', `?demo&${W}#wish`);
@@ -87,6 +95,9 @@ const fakePhoto = `(async () => {
 })()`;
 await shot('12-photo-added', `?demo&${W}#closet`, fakePhoto);
 await shot('13-photo-cutout', `?demo&${W}#closet`, `${fakePhoto}.then(async () => { const t = document.querySelector('#item-cut'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 2500)); })`);
+const pinkCardi = `__cb.openItem(__cb.state().items.find((i) => i.name === 'Pink cardigan').id); __cb.openFind(); await new Promise((r) => setTimeout(r, 5000));`;
+await shot('14-find-picture', `?demo&${W}#closet`, `(async () => { ${pinkCardi} })()`);
+await shot('15-picture-picked', `?demo&${W}#closet`, `(async () => { ${pinkCardi} document.querySelector('.find-pic')?.click(); await new Promise((r) => setTimeout(r, 4000)); })()`);
 
 await b.close();
 if (server) server.kill();

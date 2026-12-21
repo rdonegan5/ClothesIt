@@ -81,6 +81,24 @@ export function guessKind(name) {
   return null;
 }
 
+// Fabric pattern from a typed name ("striped tee", "floral dress", "denim jacket").
+const PATTERN_WORDS = [
+  ['stripe', 'stripes'], ['striped', 'stripes'], ['breton', 'stripes'], ['pinstripe', 'stripes'],
+  ['floral', 'floral'], ['flower', 'floral'], ['flowery', 'floral'], ['ditsy', 'floral'],
+  ['plaid', 'plaid'], ['check', 'plaid'], ['checked', 'plaid'], ['checkered', 'plaid'], ['gingham', 'plaid'], ['tartan', 'plaid'], ['flannel', 'plaid'],
+  ['polka', 'dots'], ['dot', 'dots'], ['dotted', 'dots'], ['spotted', 'dots'], ['spotty', 'dots'],
+  ['knit', 'knit'], ['knitted', 'knit'], ['cable', 'knit'], ['chunky', 'knit'], ['wool', 'knit'], ['woolly', 'knit'], ['crochet', 'knit'],
+  ['denim', 'denim'], ['jeans', 'denim'], ['chambray', 'denim'],
+  ['leather', 'leather'], ['pleather', 'leather'], ['patent', 'leather'], ['vinyl', 'leather'],
+  ['satin', 'satin'], ['silk', 'satin'], ['silky', 'satin'], ['velvet', 'satin'],
+];
+
+export function guessPattern(name) {
+  const words = String(name || '').toLowerCase().split(/[^a-z]+/);
+  for (const [w, p] of PATTERN_WORDS) if (words.includes(w) || words.includes(w + 's')) return p;
+  return null;
+}
+
 // Weather tags a kind usually suits, offered as a starting point when an item is added by name.
 export function suggestedWeather(kind) {
   switch (kind) {

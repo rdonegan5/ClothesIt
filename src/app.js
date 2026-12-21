@@ -1,17 +1,19 @@
 // ClothingBook: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612212034';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, suggestedWeather } from './catalog.js?v=202612212034';
-import { PALETTE, nearestColour, guessColour, paletteById } from './colour.js?v=202612212034';
-import { iconSVG } from './icons.js?v=202612212034';
-import { cornerSVG, sprigSVG, flowerSVG, toDataURL } from './deco.js?v=202612212034';
-import * as M from './model.js?v=202612212034';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212034';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212034';
-import { findGaps } from './gaps.js?v=202612212034';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212034';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212034';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212034';
-import { demoState } from './demo.js?v=202612212034';
+import * as db from './db.js?v=202612212135';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212135';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212135';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212135';
+import { searchQuery, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212135';
+import { cornerSVG, sprigSVG, flowerSVG, toDataURL } from './deco.js?v=202612212135';
+import * as M from './model.js?v=202612212135';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212135';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212135';
+import { layoutOutfit } from './layout.js?v=202612212135';
+import { findGaps } from './gaps.js?v=202612212135';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212135';
+import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212135';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212135';
+import { demoState } from './demo.js?v=202612212135';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -90,7 +92,7 @@ function pic(item, cls = '') {
   if (!item) return '';
   const body = item.photoId
     ? `<img data-photo="${esc(item.photoId)}" data-cut="${item.useCutout ? 1 : 0}" alt="" draggable="false" />`
-    : iconSVG(item.kind, item.colour, { title: item.name });
+    : iconSVG(item.kind, item.colour, { title: item.name, pattern: item.pattern, colour2: item.colour2 });
   const kind = item.photoId ? (item.useCutout ? 'cut' : 'photo') : 'icon';
   return `<span class="pic ${kind} ${cls}">${body}</span>`;
 }
@@ -127,7 +129,7 @@ function render(view = document.body.dataset.view) {
 // ---------- Closet ----------
 function installHint() {
   if (DEMO || standalone() || state.settings.installHintDismissed || !isIOS) return '';
-  return `<div class="card hint">
+  return `<div class="card hint stitch">
     <div><b>Keep your closet safe 💕</b><br>Tap <span class="share-ic" aria-label="Share">⬆︎</span> Share, then <b>Add to Home Screen</b>. ClothingBook then opens like an app, and Safari won't tidy away your clothes.</div>
     <button type="button" class="x" data-act="hide-hint" aria-label="Hide">✕</button></div>`;
 }
@@ -211,7 +213,7 @@ let draft = null; // the item being edited (a copy)
 
 function openItem(id, fresh) {
   const it = id ? M.findItem(state, id) : null;
-  draft = it ? JSON.parse(JSON.stringify(it)) : { id: null, name: '', type: 'top', kind: 'tshirt', colour: '#f0a3b6', colours: [], weather: [], moods: [], tags: [], photoId: null, crop: null, useCutout: false, laundry: false, favourite: false, notes: '', ...fresh };
+  draft = it ? JSON.parse(JSON.stringify(it)) : { id: null, name: '', type: 'top', kind: 'tshirt', colour: '#f0a3b6', pattern: 'plain', colour2: null, credit: null, colours: [], weather: [], moods: [], tags: [], photoId: null, crop: null, useCutout: false, laundry: false, favourite: false, notes: '', ...fresh };
   closeSheet($('#dlg-add'));
   renderItemSheet();
   openSheet($('#dlg-item'));
@@ -232,7 +234,9 @@ function renderItemSheet() {
       <div class="hero-pic">${pic(it, 'xl')}</div>
       ${it.photoId ? `<div class="row center">
         <button type="button" class="btn small" data-act="crop">✂️ Crop</button>
-        <label class="toggle small"><input type="checkbox" id="item-cut" ${it.useCutout ? 'checked' : ''}/><span>Remove background</span></label></div>` : ''}
+        <label class="toggle small"><input type="checkbox" id="item-cut" ${it.useCutout ? 'checked' : ''}/><span>Remove background</span></label></div>`
+        : `<div class="row center"><button type="button" class="btn small" data-act="find-pic">🔎 Find a picture</button></div>`}
+      ${it.credit ? `<p class="credit">Photo: ${esc(it.credit.text)}${it.credit.url ? ` · <a href="${esc(it.credit.url)}" target="_blank" rel="noopener">source</a>` : ''}<br /><button type="button" class="link" data-act="find-pic">Find another</button> · <button type="button" class="link" data-act="drop-photo">Use the drawing</button></p>` : ''}
     </div>
     <label class="field"><span>Name</span><input id="item-name" type="text" placeholder="e.g. Pink cardigan" value="${esc(it.name)}" autocomplete="off" enterkeyhint="done" /></label>
     <div class="field"><span>Type</span><div class="types">${TYPES.map((t) => `<button type="button" class="type" data-type="${t.id}" aria-pressed="${t.id === it.type}">${iconSVG(t.kinds[0], t.id === it.type ? it.colour : '#efe3cc', { size: 34 })}<small>${t.one}</small></button>`).join('')}</div></div>
@@ -240,6 +244,8 @@ function renderItemSheet() {
     <div class="field"><span>Colour${it.colours.length ? ' <small>(read from the photo)</small>' : ''}</span>
       ${it.colours.length ? `<div class="swatches found">${it.colours.map((c) => `<button type="button" class="sw" data-colour="${c.hex}" style="--c:${c.hex}" aria-pressed="${c.hex === it.colour}" title="${esc(c.name)}"><i></i><small>${esc(c.name)}</small></button>`).join('')}</div>` : ''}
       <div class="swatches">${PALETTE.map((p) => `<button type="button" class="sw dot" data-colour="${p.hex}" style="--c:${p.hex}" aria-pressed="${p.hex === it.colour}" title="${p.name}" aria-label="${p.name}"><i></i></button>`).join('')}</div></div>
+    ${it.photoId ? '' : `<div class="field"><span>Pattern</span><div class="chips wrap">${PATTERNS.map((p) => `<button type="button" class="chip" data-pattern="${p.id}" aria-pressed="${p.id === (it.pattern || 'plain')}">${esc(p.label)}</button>`).join('')}</div>
+      ${it.pattern && it.pattern !== 'plain' ? `<div class="swatches second"><small>Second colour</small>${PALETTE.map((p) => `<button type="button" class="sw dot" data-colour2="${p.hex}" style="--c:${p.hex}" aria-pressed="${p.hex === (it.colour2 || defaultColour2(it.pattern, it.colour))}" title="${p.name}" aria-label="${p.name}"><i></i></button>`).join('')}</div>` : ''}</div>`}
     <div class="field"><span>Weather & season</span><div class="chips wrap">${tagChips(WEATHER_TAGS, it.weather, 'data-weather')}</div></div>
     <div class="field"><span>Mood, style & occasion</span><div class="chips wrap">${tagChips(MOOD_TAGS, it.moods, 'data-mood')}</div></div>
     <div class="field"><span>Your own tags</span><div class="chips wrap">${custom.map((t) => `<button type="button" class="chip" data-tag="${esc(t)}" aria-pressed="${it.tags.includes(t)}"># ${esc(t)}</button>`).join('')}
@@ -282,15 +288,21 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'item-name' && draft && !draft.photoId && !draft.id) {
     const k = guessKind(e.target.value);
-    const c = guessColour(e.target.value);
+    const cs = guessColours(e.target.value);
+    const c = cs[0] || guessColour(e.target.value);
+    const p = guessPattern(e.target.value);
     readItemFields();
+    if (p) {
+      draft.pattern = p;
+      draft.colour2 = cs[1] ? paletteById(cs[1]).hex : null;
+    }
     if (k) {
       draft.kind = k;
       draft.type = typeOf(k);
       if (!draft.weather.length) draft.weather = suggestedWeather(k);
     }
     if (c) draft.colour = paletteById(c).hex;
-    if (k || c) renderItemSheet();
+    if (k || c || p) renderItemSheet();
   }
   if (e.target.id === 'item-cut' && draft) {
     readItemFields();
@@ -340,6 +352,8 @@ function saveItem() {
     return;
   }
   const isNew = !draft.id;
+  const oldPhoto = isNew ? null : M.findItem(state, draft.id)?.photoId;
+  if (oldPhoto && oldPhoto !== draft.photoId && !DEMO) { forgetPhoto(oldPhoto); db.deletePhoto(oldPhoto); }
   if (isNew) M.addItem(state, draft);
   else M.updateItem(state, draft.id, draft);
   save();
@@ -371,6 +385,97 @@ async function deleteItem() {
   });
   // The photo stays until the toast is gone, so Undo can bring it back.
   if (it.photoId && !DEMO) setTimeout(() => { if (!M.findItem(state, it.id)) db.deletePhoto(it.photoId); }, 7000);
+}
+
+// ---------- Find a picture (Openverse) ----------
+let findState = null; // { query, results, status: '' | 'loading' | 'none' | 'limit' | 'error', error }
+
+function openFind() {
+  readItemFields();
+  findState = { query: searchQuery(draft.name, KIND_LABELS[draft.kind]), results: [], status: '' };
+  renderFind();
+  openSheet($('#dlg-find'));
+  if (findState.query) runFind();
+}
+
+function renderFind() {
+  const d = $('#dlg-find');
+  const f = findState;
+  const left = searchesLeft(state.settings.openverse, M.todayISO());
+  const msg = {
+    loading: '<p class="find-msg">Looking…</p>',
+    none: '<p class="find-msg">Nothing came up. Try fewer or simpler words, like “striped shirt”.</p>',
+    limit: `<p class="find-msg">That's today's ${DAILY_LIMIT} searches used up (Openverse is free and keeps it small). Try again tomorrow, or keep the drawing for now.</p>`,
+    error: `<p class="find-msg">Couldn't reach Openverse${f.error ? `: ${esc(f.error)}` : ''}.</p>`,
+  }[f.status] || '';
+  d.innerHTML = `<div class="sheet-head"><h2>Find a picture</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body">
+    <form class="add-row" onsubmit="return false"><input id="find-q" type="search" value="${esc(f.query)}" placeholder="e.g. cream cable knit sweater" enterkeyhint="search" autocomplete="off" /><button type="submit" class="btn primary small" data-act="find-go">Search</button></form>
+    <p class="muted small">Free-to-use photos from Openverse. Only the words above are sent. ${left} search${left === 1 ? '' : 'es'} left today.</p>
+    ${msg}
+    <div class="find-grid">${f.results.map((r, i) => `<button type="button" class="find-pic" data-ov="${i}" aria-label="Use ${esc(r.title)}"><img src="${esc(r.thumb)}" alt="" loading="lazy" crossorigin="anonymous" /><small>${esc(r.creator || r.title)}</small></button>`).join('')}</div>
+  </div>`;
+}
+
+async function runFind() {
+  const today = M.todayISO();
+  if (!findState?.query) return;
+  if (searchesLeft(state.settings.openverse, today) <= 0) { findState.status = 'limit'; return renderFind(); }
+  findState.status = 'loading';
+  findState.results = [];
+  renderFind();
+  try {
+    const res = await fetch(searchURL(findState.query));
+    state.settings.openverse = countSearch(state.settings.openverse, today);
+    save();
+    if (res.status === 429) {
+      state.settings.openverse = { day: today, count: DAILY_LIMIT };
+      findState.status = 'limit';
+    } else if (!res.ok) throw new Error(`it answered ${res.status}`);
+    else {
+      findState.results = parseResults(await res.json());
+      findState.status = findState.results.length ? '' : 'none';
+    }
+  } catch (err) {
+    findState.status = 'error';
+    findState.error = navigator.onLine === false ? 'you seem to be offline' : err.message;
+  }
+  if ($('#dlg-find').open) renderFind();
+}
+
+// A picked photo is stored like one you took: on the phone, croppable, cut-out-able.
+async function pickFound(i) {
+  const r = findState.results[i];
+  if (!r || !draft) return;
+  toast('Fetching the picture…');
+  try {
+    const res = await fetch(r.thumb);
+    if (!res.ok) throw new Error('That picture could not be fetched');
+    const { original, w, h } = await importPhoto(await res.blob());
+    const { thumb, colours } = await renderPhoto(original, null);
+    await dropDraftPhoto();
+    const photoId = `p${M.newId()}`;
+    if (!DEMO) await db.putPhoto(photoId, { original, thumb, cutout: null, w, h });
+    else photoURLs.set(photoId, { thumb: URL.createObjectURL(thumb), cutout: null, original });
+    Object.assign(draft, { photoId, colours, crop: null, useCutout: false, credit: creditFor(r) });
+    // Keep the colour the name asked for ("pink cardigan"); otherwise take it from the picture.
+    if (!guessColours(draft.name).length && colours[0]) draft.colour = colours[0].hex;
+    $('#toast').hidden = true;
+    closeSheet($('#dlg-find'));
+    renderItemSheet();
+  } catch (err) {
+    toast(err.message || 'That picture could not be used');
+  }
+}
+
+// Back to the drawing: forget a picture the saved item doesn't use.
+async function dropDraftPhoto() {
+  const old = draft.photoId;
+  Object.assign(draft, { photoId: null, credit: null, crop: null, useCutout: false, colours: [] });
+  if (old && M.findItem(state, draft.id)?.photoId !== old) {
+    forgetPhoto(old);
+    if (!DEMO) await db.deletePhoto(old);
+  }
 }
 
 // ---------- Crop ----------
@@ -523,7 +628,7 @@ function weatherCard() {
   const big = weather.manual ? BUCKETS.find((b) => b.id === weather.bucket).label : showTemp(weather.tempC, unit);
   const what = weather.manual ? (weather.rain ? 'and rainy' : '') : weather.label;
   const tip = { hot: 'light & breezy', warm: 'easy layers', mild: 'bring a layer', cold: 'bundle up' }[weather.bucket] + (weather.rain ? ' · ☔' : '');
-  return `<button type="button" class="card weather" data-act="place"><span class="w-emoji">${weather.emoji}</span>
+  return `<button type="button" class="card weather stitch" data-act="place"><span class="w-emoji">${weather.emoji}</span>
     <span class="w-text"><span class="w-line"><b>${big}</b> ${esc(what)}</span><small>${esc([tip, where, range.replace(' · ', ''), weatherError ? 'offline copy' : ''].filter(Boolean).join(' · '))}</small></span>
     <span class="w-change">Change</span></button>`;
 }
@@ -535,40 +640,39 @@ function moodPicker() {
     ${MOOD_TAGS.map((t) => `<button type="button" class="chip" data-pick-mood="${t.id}" aria-pressed="${m === t.id}">${t.emoji} ${t.label}</button>`).join('')}</div>`;
 }
 
-// Where each slot lies on the flat-lay board (percent of the board), and a little tilt.
-// Main pieces sit in the middle; the layer to the left, shoes bottom-left, bag and extras on the right.
-const LAYOUT = {
-  separates: { outer: [2, 4, 34, -6], top: [31, 2, 41, 2], bottom: [33, 43, 38, -1], shoes: [4, 64, 30, -8], bag: [68, 48, 30, 7], accessory: [71, 6, 26, 9] },
-  dress: { outer: [2, 4, 34, -6], dress: [27, 2, 50, 1], shoes: [4, 64, 30, -8], bag: [68, 50, 30, 7], accessory: [71, 6, 26, 9] },
-};
-
 const LOCK_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="${on ? 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5' : 'M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6'}"/></svg>`;
+const SLOT_ORDER = ['accessory', 'outer', 'top', 'dress', 'bottom', 'shoes', 'bag'];
 
+// The outfit laid out as worn (layout.js): pieces overlap like clothes stacked on a bed.
+// With controls, tapping a piece swaps it, and a strip under the board has ↻ and lock per piece.
 function flatlay(pieces, { controls = false, small = false } = {}) {
   const byId = new Map(state.items.map((i) => [i.id, i]));
-  const L = pieces.dress ? LAYOUT.dress : LAYOUT.separates;
-  // Fill empty sides: no layer → move left; nothing on the right → move right.
-  const right = pieces.bag || pieces.accessory;
-  const shiftMain = (pieces.outer ? 0 : -9) + (right ? 0 : 10);
-  const out = Object.entries(pieces)
-    .filter(([slot, id]) => byId.has(id) && L[slot])
-    .map(([slot, id]) => {
-      const it = byId.get(id);
-      let [x, y, w, r] = L[slot];
-      if (['top', 'bottom', 'dress'].includes(slot)) x += shiftMain;
-      if (slot === 'shoes') {
-        if (!right) { x = 64; y = 60; }
-        else if (!pieces.outer) y -= 2;
-      }
-      if (slot === 'outer' && !right) x += 3;
-      const ctl = controls
-        ? `<span class="ctl"><button type="button" data-shuffle="${slot}" aria-label="Another ${SLOT_LABEL[slot]}">↻</button><button type="button" data-lock="${slot}" aria-pressed="${!!locks[slot]}" aria-label="Keep this ${SLOT_LABEL[slot]}">${LOCK_SVG(!!locks[slot])}</button></span>`
-        : '';
-      return `<div class="piece ${locks[slot] && controls ? 'locked' : ''}" style="left:${x}%;top:${y}%;width:${w}%;--r:${r}deg" data-slot="${slot}">
-        ${pic(it)}${ctl}</div>`;
+  const present = Object.fromEntries(
+    Object.entries(pieces)
+      .filter(([, id]) => byId.has(id))
+      .map(([slot, id]) => {
+        const it = byId.get(id);
+        return [slot, { kind: it.kind, photo: !!it.photoId && !it.useCutout }];
+      }),
+  );
+  const boxes = layoutOutfit(present);
+  const out = boxes
+    .map((b) => {
+      const it = byId.get(pieces[b.slot]);
+      const inner = `${pic(it)}`;
+      const style = `left:${b.left}%;top:${b.top}%;width:${b.width}%;z-index:${b.z};--r:${b.rotate}deg`;
+      return controls
+        ? `<button type="button" class="piece ${locks[b.slot] ? 'locked' : ''}" style="${style}" data-shuffle="${b.slot}" aria-label="Another ${SLOT_LABEL[b.slot]}">${inner}</button>`
+        : `<div class="piece" style="${style}">${inner}</div>`;
     })
     .join('');
-  return `<div class="board ${small ? 'small' : ''}"><span class="board-flower" aria-hidden="true"></span>${out}</div>`;
+  const board = `<div class="board ${small ? 'small' : ''}"><span class="board-flower" aria-hidden="true"></span>${out}</div>`;
+  if (!controls) return board;
+  const strip = SLOT_ORDER.filter((s) => present[s])
+    .map((s) => `<span class="slot-ctl ${locks[s] ? 'locked' : ''}">${pic(byId.get(pieces[s]), 'tiny')}<small>${SLOT_LABEL[s]}</small>
+      <button type="button" data-shuffle="${s}" aria-label="Another ${SLOT_LABEL[s]}">↻</button><button type="button" data-lock="${s}" aria-pressed="${!!locks[s]}" aria-label="Keep this ${SLOT_LABEL[s]}">${LOCK_SVG(!!locks[s])}</button></span>`)
+    .join('');
+  return `${board}<div class="slot-strip">${strip}</div>`;
 }
 
 function ensureOutfit() {
@@ -593,14 +697,14 @@ function renderToday() {
   }
   const worn = M.diaryFor(state, M.todayISO());
   body.innerHTML = `${base}
-    <div class="card look">${flatlay(outfit.pieces, { controls: true })}
+    <div class="card look stitch">${flatlay(outfit.pieces, { controls: true })}
       ${outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}</div>
     <div class="actions">
       <button type="button" class="btn" data-act="shuffle-all">↻ Shuffle</button>
       <button type="button" class="btn" data-act="save-look">♡ Save</button>
       <button type="button" class="btn primary" data-act="wear-today">${worn ? '✓ Wearing it' : 'Wear today'}</button>
     </div>
-    <p class="muted small center">Tap ↻ on a piece to swap just that one, or the lock to keep it.</p>`;
+    <p class="muted small center">Tap a piece to swap just that one; lock the ones you want to keep.</p>`;
   hydrate(body);
 }
 
@@ -621,7 +725,7 @@ function renderSwipe(body, base) {
     return;
   }
   body.innerHTML = `${base}
-    <div class="deck">${deck.slice(0, 2).reverse().map((o, i, a) => `<div class="card look swipe-card ${i === a.length - 1 ? 'front' : 'under'}">${flatlay(o.pieces, { small: true })}<p class="why">${esc(o.why)}</p>
+    <div class="deck">${deck.slice(0, 2).reverse().map((o, i, a) => `<div class="card look stitch swipe-card ${i === a.length - 1 ? 'front' : 'under'}">${flatlay(o.pieces, { small: true })}<p class="why">${esc(o.why)}</p>
       <span class="stamp like">LOVE</span><span class="stamp nope">NOPE</span></div>`).join('')}</div>
     <div class="actions swipe-actions">
       <button type="button" class="round nope" data-act="swipe-no" aria-label="Not for me">✕</button>
@@ -701,7 +805,7 @@ function openLook(id) {
   const d = $('#dlg-look');
   d.dataset.id = id;
   d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">✕</button></div>
-    <div class="sheet-body"><div class="card look">${flatlay(o.pieces)}</div>
+    <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces)}</div>
     <p class="muted small">Saved ${prettyDate(o.createdAt)}. Worn ${state.diary.filter((d) => d.outfitId === o.id).length} times.</p></div>
     <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Wear today</button></div>`;
   openSheet(d);
@@ -757,9 +861,9 @@ function renderWish() {
   const gaps = findGaps(state);
   body.innerHTML = `
     <form id="wish-form" class="row add-row"><input id="wish-q" type="text" placeholder="Something you'd love… e.g. red ballet flats" autocomplete="off" enterkeyhint="done" /><button class="btn primary" type="submit" aria-label="Add">＋</button></form>
-    ${gaps.length ? `<h3 class="section">Shopping gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">＋ Wish</button></div>`).join('')}</div>` : ''}
+    ${gaps.length ? `<h3 class="section">Shopping gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52, pattern: g.wish.pattern, colour2: g.wish.colour2 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">＋ Wish</button></div>`).join('')}</div>` : ''}
     <h3 class="section">Wishlist</h3>
-    ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map((w) => `<div class="card wish"><span class="gap-pic">${iconSVG(w.kind, w.colour, { size: 52 })}</span><span class="gap-text"><b>${esc(w.name)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}${w.link ? `<small><a href="${esc(w.link)}" target="_blank" rel="noopener">link</a></small>` : ''}</span>
+    ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map((w) => `<div class="card wish"><span class="gap-pic">${iconSVG(w.kind, w.colour, { size: 52, pattern: w.pattern, colour2: w.colour2 })}</span><span class="gap-text"><b>${esc(w.name)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}${w.link ? `<small><a href="${esc(w.link)}" target="_blank" rel="noopener">link</a></small>` : ''}</span>
       <span class="wish-btns"><button type="button" class="btn small" data-got="${w.id}">Got it!</button><button type="button" class="x" data-unwish="${w.id}" aria-label="Remove">✕</button></span></div>`).join('')}</div>` : '<p class="muted pad">Nothing yet. Add what you’re dreaming of, or a gap from above.</p>'}`;
   body._gaps = gaps;
 }
@@ -904,6 +1008,12 @@ document.addEventListener('click', async (e) => {
     return renderItemSheet();
   }
   if (t.dataset.kind && draft) { readItemFields(); draft.kind = t.dataset.kind; return renderItemSheet(); }
+  if (t.dataset.pattern && draft) { readItemFields(); draft.pattern = t.dataset.pattern; draft.colour2 = null; return renderItemSheet(); }
+  if (t.dataset.colour2 && draft) { readItemFields(); draft.colour2 = t.dataset.colour2; return renderItemSheet(); }
+  if (act === 'find-pic' && draft) return openFind();
+  if (act === 'find-go') { e.preventDefault(); findState.query = $('#find-q').value.trim(); return runFind(); }
+  if (t.dataset.ov && findState) return pickFound(+t.dataset.ov);
+  if (act === 'drop-photo' && draft) { readItemFields(); await dropDraftPhoto(); return renderItemSheet(); }
   if (t.dataset.colour && draft) { readItemFields(); draft.colour = t.dataset.colour; return renderItemSheet(); }
   if (t.dataset.weather && draft) { readItemFields(); toggleIn(draft.weather, t.dataset.weather); return renderItemSheet(); }
   if (t.dataset.mood && draft) { readItemFields(); toggleIn(draft.moods, t.dataset.mood); return renderItemSheet(); }
@@ -1122,7 +1232,7 @@ async function start() {
   if (params.get('looks') === 'diary') looksMode = 'diary';
   show((location.hash || '#closet').slice(1));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show };
+  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind };
 }
 
 start();

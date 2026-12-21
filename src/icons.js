@@ -1,7 +1,7 @@
 // Soft hand-drawn line icons for clothes without a photo, tinted to the item's colour.
 // Each icon is an outline (filled with the colour, printed a little off-register like a riso print)
 // plus detail lines. A gentle wobble filter makes the lines look drawn by hand.
-import { mix, luminance, paletteById } from './colour.js?v=202612212034';
+import { mix, luminance, paletteById } from './colour.js?v=202612212135';
 
 // 64×64 drawings. `o` is the outline, `d` the details, `dots` small buttons [x, y].
 const SHAPES = {
@@ -132,25 +132,74 @@ const SHAPES = {
 
 export const ICON_KINDS = Object.keys(SHAPES);
 
-// Colours for an icon: the fill is the item colour; the line a deep warm shade of it, so pale
-// clothes still read on the paper and dark clothes get light detail lines.
+// Fabric patterns an item can have (read from its name, or picked in the editor).
+export const PATTERNS = [
+  { id: 'plain', label: 'Plain' }, { id: 'stripes', label: 'Stripes' }, { id: 'floral', label: 'Floral' },
+  { id: 'plaid', label: 'Plaid' }, { id: 'dots', label: 'Dots' }, { id: 'knit', label: 'Knit' },
+  { id: 'denim', label: 'Denim' }, { id: 'leather', label: 'Leather' }, { id: 'satin', label: 'Satin' },
+];
+
+// Colours for an icon: the fill is the item colour, the outline a soft, slightly deeper shade of it
+// (thin, like a fashion sketch), detail lines lighter on dark clothes.
 export function iconColours(hex) {
   const fill = hex || '#f0a3b6';
   const lum = luminance(fill);
-  const line = lum < 0.28 ? mix(fill, '#120c0e', 0.55) : mix(fill, '#4b2b2f', 0.62);
-  const detail = lum < 0.28 ? mix(fill, '#ffffff', 0.55) : line;
+  const line = lum < 0.28 ? mix(fill, '#000000', 0.45) : mix(fill, '#4b2b2f', 0.5);
+  const detail = lum < 0.28 ? mix(fill, '#ffffff', 0.4) : mix(fill, '#4b2b2f', 0.38);
   return { fill, line, detail };
 }
 
-export function iconSVG(kind, colour, { size = 64, title = '' } = {}) {
+// A second colour that suits the pattern when none is given.
+export function defaultColour2(pattern, fill) {
+  const light = luminance(fill) > 0.62;
+  switch (pattern) {
+    case 'stripes': return light ? '#2c3a5a' : '#fbf7f1';
+    case 'dots': return light ? '#3a2a2e' : '#fbf7f1';
+    case 'floral': return light ? '#d9607e' : '#f6c9d3';
+    case 'plaid': return mix(fill, '#2a1a1c', 0.45);
+    default: return mix(fill, '#ffffff', 0.5);
+  }
+}
+
+let uid = 0;
+
+function patternDef(id, pattern, fill, c2) {
+  const p = (w, h, body, extra = '') => `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"${extra}>${body}</pattern>`;
+  switch (pattern) {
+    case 'stripes': return p(6, 6, `<rect width="6" height="2.6" fill="${c2}"/>`);
+    case 'dots': return p(7, 7, `<circle cx="2" cy="2" r="1.15" fill="${c2}"/><circle cx="5.5" cy="5.5" r="1.15" fill="${c2}"/>`);
+    case 'plaid': return p(10, 10, `<rect width="3.2" height="10" fill="${c2}" opacity=".35"/><rect width="10" height="3.2" fill="${c2}" opacity=".35"/><path d="M6.6 0V10M0 6.6H10" stroke="${c2}" stroke-width=".5" opacity=".6"/>`);
+    case 'floral': return p(14, 14, `<g fill="${c2}"><circle cx="3" cy="2.2" r="1.1"/><circle cx="4.4" cy="3.3" r="1.1"/><circle cx="3.8" cy="4.9" r="1.1"/><circle cx="2.2" cy="4.9" r="1.1"/><circle cx="1.6" cy="3.3" r="1.1"/></g><circle cx="3" cy="3.6" r=".7" fill="#f2d48a"/><path d="M10 10q1.6-1.6 3 0q-1.4 1.6-3 0Z" fill="#9db08a" opacity=".8"/><circle cx="10.5" cy="7" r=".8" fill="${c2}" opacity=".7"/>`);
+    case 'knit': return p(4, 4.6, `<path d="M0 0.6L2 3.6L4 0.6" fill="none" stroke="${mix(fill, '#3a2226', 0.35)}" stroke-width=".55" opacity=".55"/>`);
+    case 'denim': return p(3, 3, `<path d="M0 3L3 0" stroke="#ffffff" stroke-width=".5" opacity=".22"/>`);
+    default: return '';
+  }
+}
+
+// item-ish: { pattern, colour2 }. Every call gets its own ids, so many icons can share a page.
+export function iconSVG(kind, colour, { size = 64, title = '', pattern = 'plain', colour2 = null } = {}) {
   const s = SHAPES[kind] || SHAPES.tshirt;
   const hex = colour?.startsWith?.('#') ? colour : paletteById(colour)?.hex || colour;
   const { fill, line, detail } = iconColours(hex);
-  const dots = (s.dots || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${detail}" stroke="none"/>`).join('');
+  const n = `cb${++uid}`;
+  const pat = PATTERNS.some((x) => x.id === pattern) ? pattern : 'plain';
+  const c2 = colour2 || defaultColour2(pat, fill);
+  const pdef = patternDef(`${n}p`, pat, fill, c2);
+  const shine = pat === 'leather' || pat === 'satin';
+  const dots = (s.dots || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${detail}"/>`).join('');
+  const detailStroke = pat === 'denim'
+    ? `<path d="${s.d}" fill="none" stroke="#d9a05b" stroke-width=".9" stroke-dasharray="1.4 1.1" opacity=".9"/>`
+    : `<path d="${s.d}" fill="none" stroke="${detail}" stroke-width="1.05" opacity=".75"/>`;
   return `<svg class="cb-icon" viewBox="0 0 64 64" width="${size}" height="${size}" role="img" aria-label="${title}">` +
-    `<defs><filter id="cb-wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>` +
-    `<g filter="url(#cb-wobble)" stroke-linecap="round" stroke-linejoin="round">` +
-    `<path d="${s.o}" fill="${fill}" stroke="none" transform="translate(1.6 1.9)" opacity=".92"/>` +
-    `<path d="${s.o}" fill="none" stroke="${line}" stroke-width="2.3"/>` +
-    `<path d="${s.d}" fill="none" stroke="${detail}" stroke-width="1.7" opacity=".9"/>${dots}</g></svg>`;
+    `<defs><clipPath id="${n}c"><path d="${s.o}"/></clipPath>` +
+    `<linearGradient id="${n}g" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="${shine ? 0.5 : 0.26}"/><stop offset="${shine ? 0.3 : 0.45}" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#2a1416" stop-opacity="${shine ? 0.3 : 0.2}"/></linearGradient>${pdef}</defs>` +
+    `<g stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="${s.o}" fill="${fill}"/>` +
+    `<g clip-path="url(#${n}c)">` +
+    (pdef ? `<rect width="64" height="64" fill="url(#${n}p)"/>` : '') +
+    `<rect width="64" height="64" fill="url(#${n}g)"/>` +
+    (shine ? `<path d="M20 14 Q26 30 22 52" stroke="#ffffff" stroke-width="3" opacity=".25" fill="none"/>` : '') +
+    `<path d="${s.o}" fill="none" stroke="#2a1416" stroke-opacity=".1" stroke-width="5"/></g>` +
+    detailStroke + dots +
+    `<path d="${s.o}" fill="none" stroke="${line}" stroke-width="1.35"/></g></svg>`;
 }

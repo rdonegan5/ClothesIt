@@ -124,6 +124,18 @@ const COLOUR_WORDS = [
   ['lilac', 'lilac'], ['lavender', 'lilac'], ['purple', 'purple'], ['plum', 'purple'], ['violet', 'purple'],
 ];
 
+// Every colour word in a name, in the order written ("pink and white striped top" → pink, white).
+export function guessColours(name) {
+  const text = ` ${String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ')} `;
+  const hits = [];
+  for (const [word, id] of COLOUR_WORDS) {
+    let i = text.indexOf(` ${word} `);
+    if (i < 0) i = text.indexOf(` ${word}-`);
+    if (i >= 0 && !hits.some((h) => h.id === id || (i >= h.i && i < h.i + h.len))) hits.push({ id, i, len: word.length + 1 });
+  }
+  return hits.sort((a, b) => a.i - b.i).map((h) => h.id);
+}
+
 export function guessColour(name) {
   const text = ` ${String(name || '').toLowerCase()} `;
   for (const [word, id] of COLOUR_WORDS) if (text.includes(` ${word} `) || text.includes(` ${word}-`)) return id;

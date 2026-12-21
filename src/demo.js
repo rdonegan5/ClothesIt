@@ -1,12 +1,13 @@
 // A sample closet, shown with ?demo (for screenshots and for trying the app). It is never saved.
-import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612212034';
-import { paletteById } from './colour.js?v=202612212034';
+import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612212135';
+import { guessPattern } from './catalog.js?v=202612212135';
+import { paletteById } from './colour.js?v=202612212135';
 
 const c = (id) => paletteById(id).hex;
 
 export function demoState(today = todayISO()) {
   const s = emptyState();
-  const add = (name, kind, colour, weather = [], moods = [], extra = {}) => addItem(s, { name, kind, type: undefined, colour: c(colour), weather, moods, ...extra }, today);
+  const add = (name, kind, colour, weather = [], moods = [], extra = {}) => addItem(s, { name, kind, type: undefined, colour: c(colour), pattern: guessPattern(name) || 'plain', weather, moods, ...extra }, today);
   const pinkCardi = add('Pink cardigan', 'cardigan', 'pink', ['spring', 'autumn'], ['cozy', 'cute'], { favourite: true });
   const creamKnit = add('Cream knit sweater', 'sweater', 'cream', ['autumn', 'winter'], ['cozy', 'casual']);
   const whiteTee = add('White tee', 'tshirt', 'white', [], ['casual', 'sporty']);
@@ -15,7 +16,7 @@ export function demoState(today = todayISO()) {
   const hoodie = add('Grey hoodie', 'hoodie', 'grey', ['autumn', 'winter'], ['lounge', 'sporty', 'cozy']);
   const jeans = add('Blue jeans', 'jeans', 'denim', [], ['casual']);
   const trousers = add('Beige trousers', 'trousers', 'beige', ['spring', 'autumn'], ['work', 'chic']);
-  const skirt = add('Pleated skirt', 'skirt', 'sage', ['spring', 'summer'], ['cute', 'date']);
+  const skirt = add('Plaid pleated skirt', 'skirt', 'sage', ['spring', 'summer'], ['cute', 'date']);
   const shorts = add('Denim shorts', 'shorts', 'denim', ['summer'], ['casual']);
   const redDress = add('Red floral dress', 'dress', 'red', ['summer', 'spring'], ['date', 'party', 'cute'], { favourite: true });
   add('Lilac maxi dress', 'longdress', 'lilac', ['summer'], ['chic', 'date']);
@@ -27,6 +28,7 @@ export function demoState(today = todayISO()) {
   add('Denim jacket', 'jacket', 'denim', ['spring', 'autumn'], ['casual']);
   const bag = add('Tan shoulder bag', 'handbag', 'camel', [], ['chic', 'work']);
   add('Canvas tote', 'tote', 'cream', [], ['casual']);
+  add('Navy striped tee', 'tshirt', 'cream', ['spring', 'summer'], ['casual', 'cute'], { colour2: c('navy') });
   add('Pink beanie', 'beanie', 'pink', ['winter'], ['cozy', 'cute']);
   const necklace = add('Gold necklace', 'necklace', 'mustard', [], ['date', 'chic']);
   add('Cat-eye sunglasses', 'sunglasses', 'black', ['summer'], ['chic']);

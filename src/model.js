@@ -1,7 +1,11 @@
 // Everything ClothingBook keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, suggestedWeather } from './catalog.js?v=202612212034';
-import { guessColour, paletteById } from './colour.js?v=202612212034';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212135';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612212135';
+import { PATTERNS } from './icons.js?v=202612212135';
+
+const PATTERN_IDS = PATTERNS.map((p) => p.id);
+const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
 
 export const VERSION = 1;
 
@@ -45,12 +49,15 @@ function cleanItem(raw) {
     type,
     kind,
     colour: typeof raw.colour === 'string' ? raw.colour : '#f0a3b6', // hex
+    pattern: PATTERN_IDS.includes(raw.pattern) ? raw.pattern : 'plain',
+    colour2: typeof raw.colour2 === 'string' && /^#[0-9a-f]{6}$/i.test(raw.colour2) ? raw.colour2 : null, // the pattern's second colour
     colours: arr(raw.colours).filter((c) => c && typeof c.hex === 'string'), // read off the photo
     weather: strs(raw.weather),
     moods: strs(raw.moods),
     tags: strs(raw.tags),
     photoId: raw.photoId || null,
     crop: raw.crop || null,
+    credit: cleanCredit(raw.credit), // { text, url } when the picture came from Openverse
     useCutout: !!raw.useCutout,
     laundry: !!raw.laundry,
     favourite: !!raw.favourite,
@@ -81,12 +88,16 @@ export function normalise(raw) {
 // A new item from a typed name: kind, colour and weather are guessed from the words.
 export function itemFromName(name, overrides = {}) {
   const kind = overrides.kind || guessKind(name) || defaultKind(overrides.type || 'top');
-  const colourId = guessColour(name);
+  const ids = guessColours(name);
+  const colourId = ids[0] || guessColour(name);
+  const pattern = guessPattern(name) || 'plain';
   return {
     name: String(name || '').trim(),
     type: typeOf(kind),
     kind,
     colour: overrides.colour || paletteById(colourId)?.hex || '#f0a3b6',
+    pattern,
+    colour2: pattern !== 'plain' && ids[1] ? paletteById(ids[1])?.hex || null : null,
     weather: suggestedWeather(kind),
     ...overrides,
   };
@@ -200,7 +211,9 @@ export function addWish(state, { name, type = null, kind = null, colour = null, 
   const dup = state.wishlist.find((w) => w.name.toLowerCase() === clean.toLowerCase());
   if (dup) return dup;
   const k = kind || guessKind(clean) || (type ? defaultKind(type) : 'tshirt');
-  const wish = { id: newId(), name: clean, type: type || typeOf(k), kind: k, colour: colour || paletteById(guessColour(clean))?.hex || '#f0a3b6', note, link, addedAt: today };
+  const ids = guessColours(clean);
+  const pattern = guessPattern(clean) || 'plain';
+  const wish = { id: newId(), name: clean, type: type || typeOf(k), kind: k, colour: colour || paletteById(ids[0] || guessColour(clean))?.hex || '#f0a3b6', pattern, colour2: pattern !== 'plain' && ids[1] ? paletteById(ids[1])?.hex || null : null, note, link, addedAt: today };
   state.wishlist.push(wish);
   return wish;
 }
@@ -215,7 +228,7 @@ export function removeWish(state, id) {
 export function wishToItem(state, id, today = todayISO()) {
   const w = removeWish(state, id);
   if (!w) return null;
-  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, weather: suggestedWeather(w.kind), notes: w.note }, today);
+  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, pattern: w.pattern, colour2: w.colour2, weather: suggestedWeather(w.kind), notes: w.note }, today);
 }
 
 // ---------- Backup ----------

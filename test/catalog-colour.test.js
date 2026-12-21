@@ -28,9 +28,10 @@ test('every kind has a label and a drawing', () => {
 test('icons are tinted: dark clothes get light detail lines', () => {
   const pink = iconColours('#f0a3b6');
   assert.equal(pink.fill, '#f0a3b6');
-  assert.equal(pink.detail, pink.line);
+  assert.notEqual(pink.detail, pink.line); // detail lines are softer than the outline
   const black = iconColours('#232023');
-  assert.notEqual(black.detail, black.line);
+  const lum = (h) => parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16);
+  assert.ok(lum(black.detail) > lum(black.fill), 'dark clothes get lighter detail lines');
   assert.ok(iconSVG('dress', 'red').includes(PALETTE.find((p) => p.id === 'red').hex), 'palette ids work as colours');
 });
 
