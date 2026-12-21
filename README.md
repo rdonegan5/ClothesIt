@@ -26,3 +26,7 @@ Safari can clear a site's data if the site isn't opened for 7 days, but not a Ho
   (cache-busting for GitHub Pages; a test checks it).
 
 Plain JavaScript modules, no build step, no dependencies.
+
+## Licence
+
+GPL-3.0 (see LICENSE). Pictures found with "Find a picture" keep their own Creative Commons licences; the app stores each credit with the item.
