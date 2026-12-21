@@ -11,10 +11,10 @@
     <meta name="format-detection" content="telephone=no" />
     <title>ClothingBook: your cozy closet and outfit maker</title>
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
-    <link rel="stylesheet" href="style.css?v=202612212135" />
+    <link rel="stylesheet" href="style.css?v=202612212237" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612212135" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612212237" type="image/svg+xml" />
   </head>
   <body data-view="closet">
     <div class="corner tl" aria-hidden="true"></div>
@@ -24,8 +24,9 @@
       <section id="view-closet" class="view" aria-label="Closet">
         <header class="top">
           <h1><span class="sprig" aria-hidden="true"></span>My closet</h1>
+          <button type="button" class="log-btn" data-act="log" aria-label="Log today&#39;s outfit"><svg class="i-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.5" r="3.4" /></svg><svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Today</span></button>
           <button type="button" class="icon-btn" data-act="settings" aria-label="Settings and backup">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v2.4M12 18.8v2.4M4.5 4.5l1.7 1.7M17.8 17.8l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.5 19.5l1.7-1.7M17.8 6.2l1.7-1.7" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.23 10.41L21.47 10.42L21.47 13.58L19.23 13.59A7.4 7.4 0 0 1 18.23 15.99L19.81 17.58L17.58 19.81L15.99 18.23A7.4 7.4 0 0 1 13.59 19.23L13.58 21.47L10.42 21.47L10.41 19.23A7.4 7.4 0 0 1 8.01 18.23L6.42 19.81L4.19 17.58L5.77 15.99A7.4 7.4 0 0 1 4.77 13.59L2.53 13.58L2.53 10.42L4.77 10.41A7.4 7.4 0 0 1 5.77 8.01L4.19 6.42L6.42 4.19L8.01 5.77A7.4 7.4 0 0 1 10.41 4.77L10.42 2.53L13.58 2.53L13.59 4.77A7.4 7.4 0 0 1 15.99 5.77L17.58 4.19L19.81 6.42L18.23 8.01A7.4 7.4 0 0 1 19.23 10.41Z" /><circle cx="12" cy="12" r="3.1" /></svg>
           </button>
         </header>
         <div id="closet-body" class="body"></div>
@@ -37,17 +38,15 @@
       <section id="view-today" class="view" aria-label="Today's outfit" hidden>
         <header class="top">
           <h1><span class="sprig" aria-hidden="true"></span>Today</h1>
-          <div id="today-mode" class="seg" role="group" aria-label="Show as">
-            <button type="button" data-mode="flat" aria-pressed="true">Flat-lay</button>
-            <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
-          </div>
+          <button type="button" class="log-btn" data-act="log" aria-label="Log today&#39;s outfit"><svg class="i-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.5" r="3.4" /></svg><svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Today</span></button>
         </header>
         <div id="today-body" class="body"></div>
       </section>
 
       <section id="view-looks" class="view" aria-label="Lookbook and diary" hidden>
         <header class="top">
-          <h1><span class="sprig" aria-hidden="true"></span>Looks</h1>
+          <h1><span class="sprig" aria-hidden="true"></span><span class="phone-only">Looks</span><span class="wide-only" id="looks-title">Outfits</span></h1>
+          <button type="button" class="log-btn" data-act="log" aria-label="Log today&#39;s outfit"><svg class="i-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.5" r="3.4" /></svg><svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Today</span></button>
           <div id="looks-mode" class="seg" role="group" aria-label="Section">
             <button type="button" data-mode="book" aria-pressed="true">Lookbook</button>
             <button type="button" data-mode="diary" aria-pressed="false">Diary</button>
@@ -59,21 +58,32 @@
       <section id="view-wish" class="view" aria-label="Wishlist" hidden>
         <header class="top">
           <h1><span class="sprig" aria-hidden="true"></span>Wishlist</h1>
+          <button type="button" class="log-btn" data-act="log" aria-label="Log today&#39;s outfit"><svg class="i-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.5" r="3.4" /></svg><svg class="i-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Today</span></button>
         </header>
         <div id="wish-body" class="body"></div>
       </section>
     </main>
 
     <nav class="tabs" aria-label="Screens">
+      <div class="brand wide-only"><img src="favicon.svg" alt="" width="34" height="34" /><b>ClothingBook</b></div>
+      <button type="button" class="btn primary side-log wide-only" data-act="log">Log today</button>
       <button type="button" data-view="closet" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.7-.8 1.2v.6M12 8.6l-8.2 6.3c-.8.6-.4 1.9.6 1.9h15.2c1 0 1.4-1.3.6-1.9Z" /></svg>
         <span>Closet</span>
       </button>
-      <button type="button" data-view="today">
+      <button type="button" data-view="today" class="phone-only">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9l5.2-.7Z" /></svg>
         <span>Today</span>
       </button>
-      <button type="button" data-view="looks">
+      <button type="button" data-view="outfits" class="wide-only">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5 12 6l4-1.5 4 3-2.2 3.2-1.8-1V19.5H8V9.7l-1.8 1L4 7.5Z" /></svg>
+        <span>Outfits</span>
+      </button>
+      <button type="button" data-view="calendar" class="wide-only">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+        <span>Calendar</span>
+      </button>
+      <button type="button" data-view="looks" class="phone-only">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 3.5v17M11 8.5h5.5M11 12h4" /></svg>
         <span>Looks</span>
       </button>
@@ -81,6 +91,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" /></svg>
         <span>Wishlist</span>
       </button>
+      <button type="button" class="side-settings wide-only" data-act="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.23 10.41L21.47 10.42L21.47 13.58L19.23 13.59A7.4 7.4 0 0 1 18.23 15.99L19.81 17.58L17.58 19.81L15.99 18.23A7.4 7.4 0 0 1 13.59 19.23L13.58 21.47L10.42 21.47L10.41 19.23A7.4 7.4 0 0 1 8.01 18.23L6.42 19.81L4.19 17.58L5.77 15.99A7.4 7.4 0 0 1 4.77 13.59L2.53 13.58L2.53 10.42L4.77 10.41A7.4 7.4 0 0 1 5.77 8.01L4.19 6.42L6.42 4.19L8.01 5.77A7.4 7.4 0 0 1 10.41 4.77L10.42 2.53L13.58 2.53L13.59 4.77A7.4 7.4 0 0 1 15.99 5.77L17.58 4.19L19.81 6.42L18.23 8.01A7.4 7.4 0 0 1 19.23 10.41Z" /><circle cx="12" cy="12" r="3.1" /></svg><span>Settings</span></button>
     </nav>
 
     <dialog id="dlg-add" class="sheet" aria-label="Add clothes"></dialog>
@@ -90,12 +101,14 @@
     <dialog id="dlg-day" class="sheet tall" aria-label="Diary day"></dialog>
     <dialog id="dlg-place" class="sheet" aria-label="Weather place"></dialog>
     <dialog id="dlg-find" class="sheet tall" aria-label="Find a picture"></dialog>
+    <dialog id="dlg-log" class="sheet tall" aria-label="Log today&#39;s outfit"></dialog>
+    <dialog id="dlg-wish" class="sheet tall" aria-label="Wish"></dialog>
     <dialog id="dlg-settings" class="sheet tall" aria-label="Settings and backup"></dialog>
 
     <input id="file-photo" type="file" accept="image/*" hidden />
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612212135"></script>
+    <script type="module" src="src/app.js?v=202612212237"></script>
   </body>
 </html>

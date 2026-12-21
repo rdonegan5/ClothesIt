@@ -1,7 +1,7 @@
 // A sample closet, shown with ?demo (for screenshots and for trying the app). It is never saved.
-import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612212135';
-import { guessPattern } from './catalog.js?v=202612212135';
-import { paletteById } from './colour.js?v=202612212135';
+import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612212237';
+import { guessPattern } from './catalog.js?v=202612212237';
+import { paletteById } from './colour.js?v=202612212237';
 
 const c = (id) => paletteById(id).hex;
 
@@ -52,8 +52,14 @@ export function demoState(today = todayISO()) {
   wear(s, back(11), [creamKnit.id, trousers.id, boots.id, coat.id]);
   wear(s, back(13), [blouse.id, skirt.id, flats.id]);
 
-  addWish(s, { name: 'Black leather boots', note: 'Knee-high, for winter' }, today);
-  addWish(s, { name: 'Pink satin slip skirt', link: '' }, today);
+  // Wishes with shop links, as they look once a preview has come back (the sample never asks for one).
+  const t = Date.parse(today + 'T09:00:00Z');
+  const kneeBoots = addWish(s, { name: 'Black leather knee boots', note: 'Size 8', link: 'https://www.etsy.com/listing/sample-boots' }, today);
+  kneeBoots.preview = { title: 'Black leather knee boots', image: null, icon: null, site: 'Etsy', price: 89, currency: 'USD', fetchedAt: t };
+  kneeBoots.drop = { from: 112, to: 89, at: t };
+  const slip = addWish(s, { name: 'Pink satin slip skirt', link: 'https://www.depop.com/products/sample-slip-skirt' }, today);
+  slip.preview = { title: 'Pink satin slip skirt', image: null, icon: null, site: 'Depop', price: 24, currency: 'USD', fetchedAt: t };
+  addWish(s, { name: 'Cream cable knit cardigan', note: 'Oversized', price: 45, currency: 'USD' }, today);
   s.settings.unit = 'F';
   return s;
 }

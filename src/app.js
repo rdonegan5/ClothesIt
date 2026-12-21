@@ -1,19 +1,21 @@
 // ClothingBook: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612212135';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212135';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212135';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212135';
-import { searchQuery, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212135';
-import { cornerSVG, sprigSVG, flowerSVG, toDataURL } from './deco.js?v=202612212135';
-import * as M from './model.js?v=202612212135';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212135';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212135';
-import { layoutOutfit } from './layout.js?v=202612212135';
-import { findGaps } from './gaps.js?v=202612212135';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212135';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212135';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212135';
-import { demoState } from './demo.js?v=202612212135';
+import * as db from './db.js?v=202612212237';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212237';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212237';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212237';
+import { searchQuery, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212237';
+import { cornerSVG, sprigSVG, flowerSVG, toDataURL } from './deco.js?v=202612212237';
+import * as M from './model.js?v=202612212237';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212237';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212237';
+import { layoutOutfit } from './layout.js?v=202612212237';
+import { findGaps } from './gaps.js?v=202612212237';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212237';
+import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212237';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212237';
+import { demoState } from './demo.js?v=202612212237';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612212237';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612212237';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -109,28 +111,64 @@ function toast(text, undo) {
 }
 
 // ---------- Navigation ----------
-function show(view) {
-  if (!['closet', 'today', 'looks', 'wish'].includes(view)) view = 'closet';
+// Phone: a tab bar (Closet, Today, Looks, Wishlist). Wide screens: a sidebar (Closet, Outfits, Calendar,
+// Wishlist) with Today docked on the right, always visible. Outfits and Calendar are the two halves of Looks.
+const WIDE = matchMedia('(min-width: 1080px)');
+let current = 'closet'; // the screen's name in the address (#closet, #outfits…)
+
+function show(name) {
+  if (!['closet', 'today', 'looks', 'outfits', 'calendar', 'wish'].includes(name)) name = 'closet';
+  if (name === 'outfits') looksMode = 'book';
+  if (name === 'calendar') looksMode = 'diary';
+  if (name === 'looks') name = looksMode === 'diary' ? 'calendar' : 'outfits';
+  if (WIDE.matches && name === 'today') name = 'closet';
+  current = name;
+  const view = name === 'outfits' || name === 'calendar' ? 'looks' : name;
   document.body.dataset.view = view;
-  for (const s of $$('.view')) s.hidden = s.id !== `view-${view}`;
-  for (const b of $$('.tabs button')) b.toggleAttribute('aria-current', b.dataset.view === view);
-  render(view);
-  if (location.hash !== `#${view}`) history.replaceState(null, '', `${location.search}#${view}`);
+  for (const s of $$('.view')) s.hidden = !(s.id === `view-${view}` || (WIDE.matches && s.id === 'view-today'));
+  for (const b of $$('.tabs [data-view]')) b.toggleAttribute('aria-current', b.dataset.view === name || (b.dataset.view === 'looks' && view === 'looks'));
+  $('#looks-title').textContent = looksMode === 'diary' ? 'Calendar' : 'Outfits';
+  render();
+  if (location.hash !== `#${name}`) history.replaceState(null, '', `${location.search}#${name}`);
   window.scrollTo(0, 0);
 }
+WIDE.addEventListener('change', () => show(current));
 
 function render(view = document.body.dataset.view) {
   if (view === 'closet') renderCloset();
-  if (view === 'today') renderToday();
+  if (view === 'today' || WIDE.matches) renderToday();
   if (view === 'looks') renderLooks();
   if (view === 'wish') renderWish();
+  updateLogButtons();
+}
+
+// ---------- Today's log: header buttons and the reminder ----------
+const CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
+const FLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 7 0 0 1 12.2-2.8L19 8M19 4v4h-4M19 15a7 7 0 0 1-12.2 2.8L5 16M5 20v-4h4"/></svg>';
+const LIB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
+const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18 5 19ZM13.8 7l3.2 3.2"/></svg>';
+const OUT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5h6v6M19.5 4.5 11 13M10 6H6.5A2 2 0 0 0 4.5 8v9.5a2 2 0 0 0 2 2H16a2 2 0 0 0 2-2V14"/></svg>';
+const CLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h4"/></svg>';
+
+function updateLogButtons() {
+  const done = !!M.diaryFor(state, M.todayISO());
+  for (const b of $$('.log-btn')) b.classList.toggle('done', done);
+  const side = $('.side-log');
+  if (side) side.textContent = done ? '✓ Today is logged' : 'Log today';
+}
+
+function logReminder() {
+  const today = M.todayISO();
+  if (M.diaryFor(state, today) || state.items.length < 2 || state.settings.remindHidden === today) return '';
+  return `<div class="card remind"><span class="r-ic">${CAM_SVG}</span><span class="r-text"><b>Today's outfit</b><small>Snap it, tick the pieces</small></span>
+    <button type="button" class="btn small primary" data-act="log">Log it</button><button type="button" class="x" data-act="hide-remind" aria-label="Not today">✕</button></div>`;
 }
 
 // ---------- Closet ----------
 function installHint() {
   if (DEMO || standalone() || state.settings.installHintDismissed || !isIOS) return '';
   return `<div class="card hint stitch">
-    <div><b>Keep your closet safe 💕</b><br>Tap <span class="share-ic" aria-label="Share">⬆︎</span> Share, then <b>Add to Home Screen</b>. ClothingBook then opens like an app, and Safari won't tidy away your clothes.</div>
+    <div>Share <span class="share-ic" aria-label="Share">⬆︎</span> → <b>Add to Home Screen</b>, so Safari keeps your closet.</div>
     <button type="button" class="x" data-act="hide-hint" aria-label="Hide">✕</button></div>`;
 }
 
@@ -149,21 +187,19 @@ function renderCloset() {
     return [i.name, KIND_LABELS[i.kind], nearestColour(i.colour).name, ...i.moods, ...i.weather, ...i.tags].join(' ').toLowerCase().includes(q);
   });
   if (!items.length) {
-    body.innerHTML = `${installHint()}<div class="empty">
-      <div class="empty-art">${iconSVG('dress', '#f3a9b8', { size: 110 })}</div>
-      <h2>Your closet is waiting</h2>
-      <p>Snap a photo of a piece of clothing, or just type its name and pick a colour. Your photos stay on this phone.</p>
-      <div class="row center"><button type="button" class="btn primary" data-act="add-photo">📷 Add a photo</button><button type="button" class="btn" data-act="add-name">✏️ Type a name</button></div>
-      <p class="small"><a href="?demo">Peek at a sample closet</a></p></div>`;
+    body.innerHTML = `${installHint()}${empty('Nothing here yet. Add a piece with ＋.', '<a class="btn small" href="?demo">See a sample closet</a>')}`;
     return;
   }
-  body.innerHTML = `${installHint()}
-    ${DEMO ? '<div class="card hint demo">This is a sample closet. Nothing here is saved. <a href="./">Open your own</a></div>' : ''}
+  body.innerHTML = `${installHint()}${WIDE.matches ? '' : logReminder()}
+    ${DEMO ? '<div class="card hint demo">Sample closet, not saved · <a href="./">Start yours</a></div>' : ''}
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Search colour, mood, name…" value="${esc(closetSearch)}" autocomplete="off" /></label>
     <div class="chips scroll" role="group" aria-label="Show">${chips.map(([id, label]) => `<button type="button" class="chip" data-filter="${id}" aria-pressed="${closetFilter === id}">${esc(label)}</button>`).join('')}</div>
-    <div class="grid">${shown.map(itemCard).join('') || '<p class="muted pad">Nothing matches.</p>'}</div>`;
+    <div class="grid">${shown.map(itemCard).join('') || '<p class="muted pad">No matches.</p>'}</div>`;
   hydrate(body);
 }
+
+// An empty screen: one short line, at most one action.
+const empty = (line, action = '') => `<div class="empty"><p>${line}</p>${action}</div>`;
 
 function itemCard(i) {
   const dots = (i.colours.length ? i.colours.slice(0, 3).map((c) => c.hex) : [i.colour]).map((h) => `<i style="background:${h}"></i>`).join('');
@@ -173,40 +209,66 @@ function itemCard(i) {
     <span class="meta"><span class="dots">${dots}</span>${esc(KIND_LABELS[i.kind] || '')}</span></button>`;
 }
 
-// ---------- Add ----------
+// ---------- Add (one + button: live camera, Add photo, Type it) ----------
+function camBox(name) {
+  return `<div class="cam off" data-cam="${name}"><video playsinline muted></video><p class="cam-msg">Starting the camera…</p>
+    <button type="button" class="cam-flip" data-act="cam-flip" aria-label="Switch camera">${FLIP_SVG}</button>
+    <button type="button" class="shutter" data-act="shutter" data-for="${name}" aria-label="Take the photo"></button></div>`;
+}
+
 function openAdd() {
   const d = $('#dlg-add');
-  d.innerHTML = `<div class="sheet-head"><h2>Add to your closet</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
-    <div class="add-choices">
-      <button type="button" class="choice" data-act="add-photo"><span class="big">📷</span><b>Photo</b><small>Take one or pick from your library</small></button>
-      <button type="button" class="choice" data-act="add-name"><span class="big">✏️</span><b>Type a name</b><small>“pink cardigan” gets a pink cardigan drawing</small></button>
-    </div>`;
+  d.innerHTML = `<div class="sheet-head"><h2>Add a piece</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">${camBox('add')}
+      <div class="add-alt"><button type="button" class="btn" data-act="add-photo">${LIB_SVG}Add photo</button><button type="button" class="btn" data-act="add-name">${PEN_SVG}Type it</button></div></div>`;
   openSheet(d);
+  openCam($('[data-cam]', d), 'environment');
 }
 
-function pickPhoto() {
+// The library (or the camera app): resolves with the picked image.
+function pickImage() {
+  return new Promise((resolve) => {
+    const input = $('#file-photo');
+    input.value = '';
+    input.onchange = () => resolve(input.files?.[0] || null);
+    input.click();
+  });
+}
+
+async function pickPhoto() {
+  const file = await pickImage();
   closeSheet($('#dlg-add'));
-  const input = $('#file-photo');
-  input.value = '';
-  input.click();
+  if (file) addFromBlob(file);
 }
 
-$('#file-photo').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+// Photos are stored on the device (IndexedDB), or only in memory in the sample closet.
+async function storePhoto(photoId, rec) {
+  if (DEMO) photoURLs.set(photoId, { thumb: URL.createObjectURL(rec.thumb), cutout: rec.cutout ? URL.createObjectURL(rec.cutout) : null, original: rec.original });
+  else {
+    await db.putPhoto(photoId, rec);
+    forgetPhoto(photoId);
+  }
+}
+function dropPhoto(photoId) {
+  if (!photoId) return;
+  forgetPhoto(photoId);
+  if (!DEMO) db.deletePhoto(photoId);
+}
+
+// A new piece from a photo (taken in the sheet or picked): kept as taken, Crop is in the editor.
+async function addFromBlob(blob) {
   toast('Opening your photo…');
   try {
-    const { original, w, h } = await importPhoto(file);
+    const { original, w, h } = await importPhoto(blob);
     const photoId = `p${M.newId()}`;
     const { thumb, colours } = await renderPhoto(original, null);
-    if (!DEMO) await db.putPhoto(photoId, { original, thumb, cutout: null, w, h });
-    else photoURLs.set(photoId, { thumb: URL.createObjectURL(thumb), cutout: null, original });
+    await storePhoto(photoId, { original, thumb, cutout: null, w, h });
     $('#toast').hidden = true;
     openItem(null, { photoId, colours, colour: colours[0]?.hex || '#f0a3b6', type: 'top', kind: 'tshirt', name: '' });
   } catch (err) {
     toast(err.message || 'That photo could not be opened');
   }
-});
+}
 
 // ---------- Item editor ----------
 let draft = null; // the item being edited (a copy)
@@ -411,7 +473,7 @@ function renderFind() {
   d.innerHTML = `<div class="sheet-head"><h2>Find a picture</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
   <div class="sheet-body">
     <form class="add-row" onsubmit="return false"><input id="find-q" type="search" value="${esc(f.query)}" placeholder="e.g. cream cable knit sweater" enterkeyhint="search" autocomplete="off" /><button type="submit" class="btn primary small" data-act="find-go">Search</button></form>
-    <p class="muted small">Free-to-use photos from Openverse. Only the words above are sent. ${left} search${left === 1 ? '' : 'es'} left today.</p>
+    <p class="muted small">Openverse photos · only these words are sent · ${left} left today</p>
     ${msg}
     <div class="find-grid">${f.results.map((r, i) => `<button type="button" class="find-pic" data-ov="${i}" aria-label="Use ${esc(r.title)}"><img src="${esc(r.thumb)}" alt="" loading="lazy" crossorigin="anonymous" /><small>${esc(r.creator || r.title)}</small></button>`).join('')}</div>
   </div>`;
@@ -585,7 +647,7 @@ function openPlace() {
     <div class="field"><span>Or just say how it feels</span><div class="chips wrap">
       ${BUCKETS.map((b) => `<button type="button" class="chip" data-bucket="${b.id}" aria-pressed="${w?.bucket === b.id}">${{ hot: '🔥', warm: '🌤️', mild: '🍃', cold: '🧣' }[b.id]} ${b.label}</button>`).join('')}
       <button type="button" class="chip" data-rain aria-pressed="${!!w?.rain}">☔ Rainy</button></div></div>
-    <p class="muted small">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Only your rough location is sent to it; nothing else.</p>
+    <p class="muted small">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Only a rough location is sent.</p>
   </div>`;
   openSheet(d);
 }
@@ -621,7 +683,7 @@ function ctx(seed) {
 function weatherCard() {
   const unit = state.settings.unit || 'C';
   if (!weather) {
-    return `<button type="button" class="card weather none" data-act="place"><span class="w-emoji">🌤️</span><span><b>What's the weather?</b><br><small>${esc(weatherError || 'Tap to use your location or pick it by hand.')}</small></span></button>`;
+    return `<button type="button" class="card weather none" data-act="place"><span class="w-emoji">🌤️</span><span><b>Set the weather</b><br><small>${esc(weatherError || 'Your town, or pick it by hand')}</small></span></button>`;
   }
   const where = state.settings.manualWeather?.date === M.todayISO() ? 'picked by you' : state.settings.place?.name || '';
   const range = weather.manual ? '' : ` · ${showTemp(weather.lowC, unit)}–${showTemp(weather.highC, unit)}`;
@@ -681,30 +743,30 @@ function ensureOutfit() {
 }
 
 function renderToday() {
-  for (const b of $$('#today-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === todayMode));
   const body = $('#today-body');
   const avail = state.items.filter(M.available);
-  const base = `${weatherCard()}${moodPicker()}`;
+  const seg = `<div id="today-mode" class="seg" role="group" aria-label="Show as">${[['flat', 'Flat-lay'], ['swipe', 'Swipe']].map(([m, l]) => `<button type="button" data-mode="${m}" aria-pressed="${todayMode === m}">${l}</button>`).join('')}</div>`;
+  const base = `${logReminder()}${weatherCard()}${moodPicker()}`;
   if (avail.length < 2) {
-    body.innerHTML = `${base}<div class="empty"><div class="empty-art">${iconSVG('handbag', '#f3a9b8', { size: 96 })}</div><h2>Add a few pieces first</h2><p>With a top, a bottom and some shoes in your closet, ClothingBook can start putting outfits together.</p><button type="button" class="btn primary" data-act="add">Add clothes</button></div>`;
+    body.innerHTML = `${base}${empty('Add a few pieces first.', '<button type="button" class="btn small primary" data-act="add">＋ Add a piece</button>')}`;
     return;
   }
-  if (todayMode === 'swipe') return renderSwipe(body, base);
+  if (todayMode === 'swipe') return renderSwipe(body, `${base}<div class="seg-row">${seg}</div>`);
   ensureOutfit();
   if (!outfit) {
-    body.innerHTML = `${base}<p class="muted pad">Nothing suits this weather yet.</p>`;
+    body.innerHTML = `${base}${empty('Nothing fits this weather yet.')}`;
     return;
   }
   const worn = M.diaryFor(state, M.todayISO());
-  body.innerHTML = `${base}
+  body.innerHTML = `${base}<div class="seg-row">${seg}</div>
     <div class="card look stitch">${flatlay(outfit.pieces, { controls: true })}
       ${outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}</div>
     <div class="actions">
       <button type="button" class="btn" data-act="shuffle-all">↻ Shuffle</button>
       <button type="button" class="btn" data-act="save-look">♡ Save</button>
-      <button type="button" class="btn primary" data-act="wear-today">${worn ? '✓ Wearing it' : 'Wear today'}</button>
+      <button type="button" class="btn primary" data-act="log-outfit">${worn ? '✓ Logged' : 'Log today'}</button>
     </div>
-    <p class="muted small center">Tap a piece to swap just that one; lock the ones you want to keep.</p>`;
+    <p class="muted small center">Tap a piece to swap it.</p>`;
   hydrate(body);
 }
 
@@ -721,7 +783,7 @@ function fillDeck() {
 function renderSwipe(body, base) {
   fillDeck();
   if (!deck.length) {
-    body.innerHTML = `${base}<p class="muted pad">Nothing to show yet.</p>`;
+    body.innerHTML = `${base}${empty('Nothing to rate yet.')}`;
     return;
   }
   body.innerHTML = `${base}
@@ -732,7 +794,7 @@ function renderSwipe(body, base) {
       <button type="button" class="round save" data-act="swipe-save" aria-label="Save to lookbook">♡</button>
       <button type="button" class="round like" data-act="swipe-yes" aria-label="Love it">♥</button>
     </div>
-    <p class="muted small center">Swipe right on looks you love, left on ones you don't. ${swipeCount ? `${swipeCount} rated so far; ClothingBook learns which pieces you like together.` : 'Your picks teach the outfit maker.'}</p>`;
+    <p class="muted small center">→ love · ← pass${swipeCount ? ` · ${swipeCount} rated` : ''}</p>`;
   hydrate(body);
   bindSwipe($('.swipe-card.front', body));
 }
@@ -786,13 +848,13 @@ function swipe(like, alsoSave = false) {
   setTimeout(() => renderToday(), 220);
 }
 
-// ---------- Looks: lookbook + diary ----------
+// ---------- Looks: lookbook (Outfits) + diary (Calendar) ----------
 function renderLooks() {
   for (const b of $$('#looks-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === looksMode));
   const body = $('#looks-body');
   if (looksMode === 'diary') return renderDiary(body);
   if (!state.outfits.length) {
-    body.innerHTML = `<div class="empty"><div class="empty-art">${iconSVG('dress', '#f6c1cb', { size: 96 })}</div><h2>No saved looks yet</h2><p>On <b>Today</b>, tap ♡ Save look on an outfit you love, and it lands here.</p></div>`;
+    body.innerHTML = empty('No saved looks yet.');
     return;
   }
   body.innerHTML = `<div class="looks">${state.outfits.map((o) => `<button type="button" class="look-card" data-look="${o.id}">${flatlay(o.pieces, { small: true })}<span class="name">${esc(o.name)}</span>${o.mood ? `<span class="meta">${esc(MOOD_TAGS.find((m) => m.id === o.mood)?.label || o.mood)}</span>` : ''}</button>`).join('')}</div>`;
@@ -806,11 +868,13 @@ function openLook(id) {
   d.dataset.id = id;
   d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">✕</button></div>
     <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces)}</div>
-    <p class="muted small">Saved ${prettyDate(o.createdAt)}. Worn ${state.diary.filter((d) => d.outfitId === o.id).length} times.</p></div>
-    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Wear today</button></div>`;
+    <p class="muted small">Saved ${prettyDate(o.createdAt)} · worn ${state.diary.filter((d) => d.outfitId === o.id).length}×</p></div>
+    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Log today</button></div>`;
   openSheet(d);
   hydrate(d);
 }
+
+const dayShot = (e, cls = '') => (e?.photoId ? `<span class="pic photo shot ${cls}"><img data-photo="${esc(e.photoId)}" alt="" draggable="false" /></span>` : '');
 
 function renderDiary(body) {
   const now = new Date();
@@ -823,22 +887,23 @@ function renderDiary(body) {
     .map((c) => {
       const e = byDate.get(c.date);
       const first = e && (byId.get(e.itemIds.find((id) => ['top', 'dress'].includes(byId.get(id)?.type))) || byId.get(e.itemIds[0]));
-      return `<button type="button" class="day ${c.inMonth ? '' : 'out'} ${c.date === today ? 'today' : ''} ${e ? 'has' : ''}" data-day="${c.date}"><span class="n">${c.day}</span>${first ? pic(first, 'tiny') : ''}${e?.note ? '<span class="note-dot"></span>' : ''}</button>`;
+      const face = e?.photoId ? dayShot(e, 'tiny') : first ? pic(first, 'tiny') : '';
+      return `<button type="button" class="day ${c.inMonth ? '' : 'out'} ${c.date === today ? 'today' : ''} ${e ? 'has' : ''}" data-day="${c.date}"><span class="n">${c.day}</span>${face}${e?.note ? '<span class="note-dot"></span>' : ''}</button>`;
     })
     .join('');
-  const recent = [...state.diary].reverse().slice(0, 6);
-  body.innerHTML = `<div class="card cal">
+  const recent = [...state.diary].reverse().slice(0, 8);
+  body.innerHTML = `<div class="diary-wrap"><div class="card cal">
       <div class="cal-head"><button type="button" class="icon-btn" data-month="-1" aria-label="Previous month">‹</button><b>${MONTHS[m]} ${y}</b><button type="button" class="icon-btn" data-month="1" aria-label="Next month">›</button></div>
       <div class="cal-grid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span class="dow">${d}</span>`).join('')}${cells}</div></div>
-    <h3 class="section">Lately</h3>
-    ${recent.length ? recent.map((e) => `<button type="button" class="diary-row" data-day="${e.date}"><span class="pics">${e.itemIds.slice(0, 4).map((id) => pic(byId.get(id), 'tiny')).join('')}</span><span><b>${esc(prettyDate(e.date))}</b>${e.note ? `<br><small>${esc(e.note)}</small>` : ''}</span></button>`).join('') : '<p class="muted pad">Tap a day to note what you wore, or “Wear today” on an outfit.</p>'}`;
+    <div class="lately"><h3 class="section">Lately</h3>
+    ${recent.length ? recent.map((e) => `<button type="button" class="diary-row" data-day="${e.date}">${dayShot(e, 'row')}<span class="pics">${e.itemIds.slice(0, 4).map((id) => pic(byId.get(id), 'tiny')).join('')}</span><span><b>${esc(prettyDate(e.date))}</b>${e.note ? `<br><small>${esc(e.note)}</small>` : ''}</span></button>`).join('') : empty('Nothing logged yet.')}</div></div>`;
   hydrate(body);
 }
 
 let dayDraft = null;
 function openDay(date) {
   const e = M.diaryFor(state, date);
-  dayDraft = { date, itemIds: e ? [...e.itemIds] : [], outfitId: e?.outfitId || null, note: e?.note || '' };
+  dayDraft = { date, itemIds: e ? [...e.itemIds] : [], outfitId: e?.outfitId || null, note: e?.note || '', photoId: e?.photoId || null, dropped: null };
   renderDay();
   openSheet($('#dlg-day'));
 }
@@ -847,25 +912,262 @@ function renderDay() {
   const sel = new Set(dayDraft.itemIds);
   d.innerHTML = `<div class="sheet-head"><h2>${esc(prettyDate(dayDraft.date))}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
   <div class="sheet-body">
+    ${dayDraft.photoId ? `<div class="log-shot">${dayShot(dayDraft)}<button type="button" class="btn small ghost" data-act="day-photo-del">Remove photo</button></div>` : ''}
     ${state.outfits.length ? `<div class="field"><span>A saved look</span><div class="chips scroll">${state.outfits.map((o) => `<button type="button" class="chip" data-day-look="${o.id}" aria-pressed="${dayDraft.outfitId === o.id}">${esc(o.name)}</button>`).join('')}</div></div>` : ''}
-    <div class="field"><span>What you wore (${sel.size})</span><div class="pick-grid">${state.items.map((i) => `<button type="button" class="pick" data-day-item="${i.id}" aria-pressed="${sel.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div></div>
-    <label class="field"><span>Diary note</span><textarea id="day-note" rows="2" placeholder="Where you went, how you felt…">${esc(dayDraft.note)}</textarea></label>
+    <div class="field"><span>Worn (${sel.size})</span><div class="pick-grid">${state.items.map((i) => `<button type="button" class="pick" data-day-item="${i.id}" aria-pressed="${sel.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div></div>
+    <label class="field"><span>Note</span><textarea id="day-note" rows="2" placeholder="Where you went, how it felt">${esc(dayDraft.note)}</textarea></label>
   </div>
   <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="day-clear">Clear day</button><button type="button" class="btn primary" data-act="day-save">Save</button></div>`;
   hydrate(d);
 }
 
-// ---------- Wishlist ----------
+// ---------- Log today: mirror photo (or skip) → tick what you wore → save to the diary ----------
+let logDraft = null; // { date, itemIds, outfitId, photo: Blob, photoURL, photoId, skip }
+
+function openLog({ fromOutfit = false } = {}) {
+  const date = M.todayISO();
+  const e = M.diaryFor(state, date);
+  let ids = !fromOutfit && e?.itemIds.length ? [...e.itemIds] : [];
+  let outfitId = (!fromOutfit && e?.outfitId) || null;
+  if (!ids.length && state.items.some(M.available)) {
+    ensureOutfit();
+    if (outfit) ids = Object.values(outfit.pieces).filter((id) => M.findItem(state, id));
+  }
+  logDraft = { date, itemIds: ids, outfitId, photo: null, photoURL: null, photoId: e?.photoId || null, skip: false, note: e?.note || '' };
+  renderLog();
+  openSheet($('#dlg-log'));
+  if (!logDraft.photoId) openCam($('#dlg-log [data-cam]'), 'environment');
+}
+
+function logPhotoArea() {
+  const L = logDraft;
+  if (L.photoURL) return `<div class="log-shot"><span class="pic photo shot"><img src="${L.photoURL}" alt="Your outfit photo" /></span><button type="button" class="btn small" data-act="log-retake">Retake</button></div>`;
+  if (L.photoId) return `<div class="log-shot">${dayShot(L)}<button type="button" class="btn small" data-act="log-retake">Retake</button></div>`;
+  if (L.skip) return `<button type="button" class="btn small ghost" data-act="log-retake">${CAM_SVG} Add a photo</button>`;
+  return `${camBox('log')}<p class="cam-alt"><button type="button" class="link" data-act="log-library">From library</button> · <button type="button" class="link" data-act="log-skip">Skip photo</button></p>`;
+}
+
+function renderLog() {
+  const d = $('#dlg-log');
+  const L = logDraft;
+  const sel = new Set(L.itemIds);
+  const items = [...state.items].sort((a, b) => (sel.has(b.id) ? 1 : 0) - (sel.has(a.id) ? 1 : 0));
+  d.innerHTML = `<div class="sheet-head"><h2>Today <small>${esc(prettyDate(L.date))}</small></h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body">
+    <div id="log-photo">${logPhotoArea()}</div>
+    <div class="field"><span>Worn <b id="log-count">${sel.size}</b></span><div class="pick-grid">${items.map((i) => `<button type="button" class="pick" data-log-item="${i.id}" aria-pressed="${sel.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div></div>
+    <label class="field"><span>Note</span><input id="log-note" type="text" value="${esc(L.note)}" placeholder="Optional" autocomplete="off" enterkeyhint="done" /></label>
+  </div>
+  <div class="sheet-foot"><span></span><button type="button" class="btn primary" data-act="log-save">Save to diary</button></div>`;
+  hydrate(d);
+}
+
+function refreshLogPhoto() {
+  const box = $('#log-photo');
+  closeAllCams(box);
+  box.innerHTML = logPhotoArea();
+  hydrate(box);
+  const cam = $('[data-cam]', box);
+  if (cam) openCam(cam, 'environment');
+}
+
+function setLogPhoto(blob) {
+  if (logDraft.photoURL) URL.revokeObjectURL(logDraft.photoURL);
+  logDraft.photo = blob;
+  logDraft.photoURL = URL.createObjectURL(blob);
+  refreshLogPhoto();
+}
+
+async function saveLog() {
+  const L = logDraft;
+  L.note = $('#log-note')?.value || '';
+  const btn = $('[data-act="log-save"]');
+  if (btn) btn.disabled = true;
+  try {
+    const old = M.diaryFor(state, L.date)?.photoId || null;
+    let photoId = L.photoId;
+    if (L.photo) {
+      const { original, w, h } = await importPhoto(L.photo);
+      const { thumb } = await renderPhoto(original, null);
+      photoId = `d${M.newId()}`;
+      await storePhoto(photoId, { original, thumb, cutout: null, w, h });
+    }
+    if (old && old !== photoId) dropPhoto(old);
+    const ids = new Set(L.itemIds);
+    const look = state.outfits.find((o) => { const v = Object.values(o.pieces); return v.length === ids.size && v.every((id) => ids.has(id)); });
+    M.wear(state, L.date, L.itemIds, { outfitId: look?.id || L.outfitId || null, note: L.note, photoId });
+    if (outfit && Object.values(outfit.pieces).every((id) => ids.has(id))) M.rateOutfit(state, outfit.pieces, true);
+    save();
+    if (L.photoURL) URL.revokeObjectURL(L.photoURL);
+    logDraft = null;
+    closeSheet($('#dlg-log'));
+    render();
+    toast('Saved to your diary 📔');
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    toast(err.message || 'Could not save');
+  }
+}
+
+// ---------- Wishlist: wishes, shopping links with previews, price drops ----------
+const shortTitle = (t) => t.split(/\s[|·–—-]\s/)[0].replace(/\s+/g, ' ').trim().slice(0, 70);
+
+function wishPic(w) {
+  if (w.photoId) return `<img data-photo="${esc(w.photoId)}" alt="" draggable="false" />`;
+  if (w.preview?.image) return `<img src="${esc(w.preview.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`;
+  return iconSVG(w.kind, w.colour, { size: 52, pattern: w.pattern, colour2: w.colour2 });
+}
+
+function wishCard(w) {
+  const price = priceOf(w);
+  const site = w.preview?.site || (w.link ? siteName(w.link) : '');
+  const cur = price?.currency || w.preview?.currency || null;
+  return `<div class="card wish ${w.drop ? 'dropped' : ''}">
+    <button type="button" class="wish-main" data-wish="${w.id}"><span class="wish-pic">${wishPic(w)}</span>
+      <span class="gap-text"><b>${esc(w.name)}</b>
+        ${site || price ? `<span class="wish-meta">${w.preview?.icon ? `<img class="site-ic" src="${esc(w.preview.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}${esc(site)}${site && price ? ' · ' : ''}${price ? `<b class="price">${esc(formatPrice(price))}</b>` : ''}</span>` : ''}
+        ${w.drop ? `<span class="drop-badge">Price dropped · was ${esc(formatPrice({ amount: w.drop.from, currency: cur }))}</span>` : ''}
+        ${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></button>
+    ${w.link ? `<a class="icon-btn out" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer" aria-label="Open in ${esc(site || 'the shop')}">${OUT_SVG}</a>` : ''}
+  </div>`;
+}
+
 function renderWish() {
   const body = $('#wish-body');
   const gaps = findGaps(state);
   body.innerHTML = `
-    <form id="wish-form" class="row add-row"><input id="wish-q" type="text" placeholder="Something you'd love… e.g. red ballet flats" autocomplete="off" enterkeyhint="done" /><button class="btn primary" type="submit" aria-label="Add">＋</button></form>
-    ${gaps.length ? `<h3 class="section">Shopping gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52, pattern: g.wish.pattern, colour2: g.wish.colour2 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">＋ Wish</button></div>`).join('')}</div>` : ''}
+    <form id="wish-form" class="add-row"><input id="wish-q" type="text" placeholder="Paste a shop link, or type a wish" autocomplete="off" enterkeyhint="done" />
+      <button type="button" class="btn" data-act="wish-paste" aria-label="Paste a link">${CLIP_SVG}</button><button class="btn primary" type="submit" aria-label="Add">＋</button></form>
+    <div class="wish-cols"><div>
     <h3 class="section">Wishlist</h3>
-    ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map((w) => `<div class="card wish"><span class="gap-pic">${iconSVG(w.kind, w.colour, { size: 52, pattern: w.pattern, colour2: w.colour2 })}</span><span class="gap-text"><b>${esc(w.name)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}${w.link ? `<small><a href="${esc(w.link)}" target="_blank" rel="noopener">link</a></small>` : ''}</span>
-      <span class="wish-btns"><button type="button" class="btn small" data-got="${w.id}">Got it!</button><button type="button" class="x" data-unwish="${w.id}" aria-label="Remove">✕</button></span></div>`).join('')}</div>` : '<p class="muted pad">Nothing yet. Add what you’re dreaming of, or a gap from above.</p>'}`;
+    ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map(wishCard).join('')}</div>` : empty('No wishes yet.')}</div>
+    ${gaps.length ? `<div><h3 class="section">Gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52, pattern: g.wish.pattern, colour2: g.wish.colour2 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">＋ Wish</button></div>`).join('')}</div></div>` : ''}
+    </div>`;
   body._gaps = gaps;
+  hydrate(body);
+}
+
+// Pasted or shared text: a link becomes a wish with a preview; plain words a wish by name.
+async function addWishFromText(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const url = extractURL(raw);
+  if (!url) {
+    const w = M.addWish(state, { name: raw });
+    save();
+    renderWish();
+    return w;
+  }
+  const words = raw.replace(url, '').replace(/\s+/g, ' ').trim();
+  const w = M.addWish(state, { name: words || `From ${siteName(url) || 'a shop'}`, link: url });
+  if (!words) w.nameAuto = true;
+  save();
+  show('wish');
+  if (!w.preview) {
+    await fetchPreview(w);
+    renderWish();
+  }
+  return w;
+}
+
+// One Microlink request (only the link is sent). The answer is kept on the wish, so it isn't asked again.
+async function fetchPreview(w, { quiet = false } = {}) {
+  const today = M.todayISO();
+  if (DEMO) {
+    if (!quiet) toast('Previews are off in the sample closet');
+    return false;
+  }
+  if (requestsLeft(state.settings.previews, today) <= 0) {
+    if (!quiet) toast('No previews left today. Add the price by hand.');
+    return false;
+  }
+  state.settings.previews = countRequest(state.settings.previews, today);
+  try {
+    const res = await fetch(previewURL(w.link));
+    const left = res.headers.get('x-rate-limit-remaining');
+    if (left != null && Number.isFinite(Number(left))) state.settings.previews = { day: today, count: LINK_LIMIT - Number(left) };
+    if (res.status === 429) {
+      state.settings.previews = { day: today, count: LINK_LIMIT };
+      throw new Error('No previews left today. Add the price by hand.');
+    }
+    const p = parsePreview(await res.json(), w.link);
+    if (!p) throw new Error('No preview for that link');
+    const cur = M.findWish(state, w.id);
+    if (!cur) return false;
+    applyPreview(cur, p);
+    if (cur.nameAuto && p.title) {
+      cur.name = shortTitle(p.title);
+      cur.nameAuto = false;
+      const k = guessKind(cur.name);
+      if (k) Object.assign(cur, { kind: k, type: typeOf(k) });
+      const c = guessColours(cur.name)[0];
+      if (c) cur.colour = paletteById(c).hex;
+    }
+    save();
+    return true;
+  } catch (err) {
+    save();
+    if (!quiet) toast(err.message || 'Could not load a preview');
+    return false;
+  }
+}
+
+// When the app opens: re-check a couple of old prices (the free previews are few), and say if one dropped.
+async function checkPrices() {
+  if (DEMO || navigator.onLine === false) return;
+  const had = new Set(state.wishlist.filter((w) => w.drop).map((w) => w.id));
+  for (const w of dueForCheck(state.wishlist)) {
+    if (requestsLeft(state.settings.previews, M.todayISO()) <= 1) break; // keep one for a new link
+    await fetchPreview(w, { quiet: true });
+  }
+  const dropped = state.wishlist.filter((w) => w.drop && !had.has(w.id));
+  if (dropped.length) toast(`Price dropped: ${dropped[0].name}${dropped.length > 1 ? ` (+${dropped.length - 1})` : ''}`);
+  if (document.body.dataset.view === 'wish') renderWish();
+}
+
+let wishDraft = null;
+function openWish(id) {
+  const w = M.findWish(state, id);
+  if (!w) return;
+  wishDraft = JSON.parse(JSON.stringify(w));
+  renderWishSheet();
+  openSheet($('#dlg-wish'));
+}
+
+function renderWishSheet() {
+  const d = $('#dlg-wish');
+  const w = wishDraft;
+  const pv = w.preview;
+  const left = requestsLeft(state.settings.previews, M.todayISO());
+  const site = pv?.site || (w.link ? siteName(w.link) : '');
+  d.innerHTML = `<div class="sheet-head"><h2>${esc(w.name)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body">
+    <div class="wish-hero"><span class="wish-pic big">${wishPic(w)}</span>
+      <span class="gap-text">${site ? `<b>${esc(site)}</b>` : ''}${pv?.price != null ? `<span class="price">${esc(formatPrice({ amount: pv.price, currency: pv.currency }))}</span>` : ''}
+        ${w.drop ? `<span class="drop-badge">Price dropped · was ${esc(formatPrice({ amount: w.drop.from, currency: pv?.currency }))}</span>` : ''}
+        ${pv?.fetchedAt ? `<small>Checked ${esc(prettyDate(M.todayISO(new Date(pv.fetchedAt))))}</small>` : ''}
+        <span class="row">${w.link ? `<button type="button" class="btn small" data-act="wish-refresh" ${left ? '' : 'disabled'}>↻ Preview</button>` : ''}<button type="button" class="btn small" data-act="wish-photo">${w.photoId ? 'New photo' : 'Add photo'}</button></span></span></div>
+    <label class="field"><span>Name</span><input id="wish-name" type="text" value="${esc(w.name)}" autocomplete="off" /></label>
+    <label class="field"><span>Link</span><input id="wish-link" type="url" value="${esc(w.link)}" placeholder="https://…" autocomplete="off" inputmode="url" /></label>
+    <label class="field"><span>Your price${pv?.price != null ? ' <small>(if the shop’s is wrong)</small>' : ''}</span><input id="wish-price" type="text" inputmode="decimal" value="${w.price ?? ''}" placeholder="e.g. 24.99" autocomplete="off" /></label>
+    <label class="field"><span>Note</span><input id="wish-note" type="text" value="${esc(w.note)}" placeholder="Size, colour…" autocomplete="off" /></label>
+    ${w.link ? `<p class="muted small">Previews: <a href="https://microlink.io" target="_blank" rel="noopener">Microlink</a>, only the link is sent · ${left} left today</p>` : ''}
+  </div>
+  <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="wish-remove">Remove</button><button type="button" class="btn" data-act="wish-got">Got it!</button><button type="button" class="btn primary" data-act="wish-save">Save</button></div>`;
+  hydrate(d);
+}
+
+function readWishFields() {
+  if (!wishDraft) return;
+  wishDraft.name = $('#wish-name').value.trim() || wishDraft.name;
+  wishDraft.price = $('#wish-price').value.trim() || null;
+  wishDraft.note = $('#wish-note').value;
+  const link = $('#wish-link').value.trim();
+  if (link !== wishDraft.link) {
+    wishDraft.link = extractURL(link) || '';
+    wishDraft.preview = null;
+    wishDraft.drop = null;
+  }
 }
 
 // ---------- Settings & backup ----------
@@ -883,17 +1185,16 @@ async function openSettings() {
   d.innerHTML = `<div class="sheet-head"><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
   <div class="sheet-body">
     <div class="card note">
-      <b>${inst ? '🏡 On your Home Screen' : '🌐 Open in the browser'}</b>
-      <p class="small">${inst ? 'ClothingBook is installed, so iPhone keeps your closet.' : isIOS ? 'Add it to your Home Screen (Share ⬆︎ → Add to Home Screen). In a Safari tab, iPhone may clear sites you haven’t opened for a week.' : 'Install it from your browser menu to keep it like an app.'}</p>
-      <p class="small">Storage: ${persisted ? 'kept safe ✓' : 'may be cleared if the phone runs low'}${usage ? ` · ${usage}` : ''}</p>
+      <b>${inst ? 'On your Home Screen ✓' : isIOS ? 'Share ⬆︎ → Add to Home Screen' : 'Running in the browser'}</b>
+      <p class="small">Storage: ${persisted ? 'kept ✓' : 'may be cleared when space runs low'}${usage ? ` · ${usage}` : ''}</p>
     </div>
     <div class="field"><span>Backup</span>
-      <p class="small muted">A backup is one file with your clothes, photos, looks and diary. Keep it in Files or iCloud Drive.</p>
+      <p class="small muted">One file: clothes, photos, looks, diary.</p>
       <div class="row"><button type="button" class="btn primary" data-act="export">⬇︎ Save a backup</button><button type="button" class="btn" data-act="import">⬆︎ Restore</button></div></div>
     <div class="field"><span>Temperature</span><div class="seg"><button type="button" data-unit="C" aria-pressed="${unit === 'C'}">°C</button><button type="button" data-unit="F" aria-pressed="${unit === 'F'}">°F</button></div></div>
     <div class="field"><span>Weather place</span><button type="button" class="list-btn" data-act="place">${esc(state.settings.place?.name || 'Not set')} ›</button></div>
-    <div class="field"><span>Sample closet</span><a class="list-btn" href="?demo">Peek at the sample closet ›</a></div>
-    <p class="small muted">Your photos and clothes never leave this phone. Weather comes from Open-Meteo (free, no account).</p>
+    <div class="field"><span>Sample closet</span><a class="list-btn" href="?demo">Open the sample ›</a></div>
+    <p class="small muted">Your clothes and photos stay on this device.</p>
     ${DEMO ? '' : '<button type="button" class="btn ghost danger wide" data-act="erase">Erase everything</button>'}
   </div>`;
   openSheet(d);
@@ -902,11 +1203,11 @@ async function openSettings() {
 async function exportBackup() {
   toast('Packing your closet…');
   const photos = {};
-  for (const it of state.items) {
-    if (!it.photoId || photos[it.photoId]) continue;
-    const rec = await getPhotoRec(it.photoId);
+  for (const id of M.usedPhotoIds(state)) {
+    if (photos[id]) continue;
+    const rec = await getPhotoRec(id);
     if (!rec) continue;
-    photos[it.photoId] = {
+    photos[id] = {
       original: await blobToDataURL(rec.original),
       thumb: rec.thumb ? await blobToDataURL(rec.thumb) : null,
       cutout: rec.cutout ? await blobToDataURL(rec.cutout) : null,
@@ -981,6 +1282,7 @@ for (const d of $$('dialog.sheet')) {
   d.addEventListener('click', (e) => {
     if (e.target === d) closeSheet(d); // tap on the dimmed backdrop
   });
+  d.addEventListener('close', () => closeAllCams(d)); // the camera light goes off with the sheet
 }
 
 // ---------- One click handler ----------
@@ -998,6 +1300,38 @@ document.addEventListener('click', async (e) => {
   if (act === 'add-photo') return pickPhoto();
   if (act === 'add-name') return openItem(null, {});
   if (act === 'hide-hint') { state.settings.installHintDismissed = true; save(); return renderCloset(); }
+  if (act === 'hide-remind') { state.settings.remindHidden = M.todayISO(); save(); return render(); }
+
+  // Camera (the + sheet and the Today log)
+  if (act === 'cam-flip') { const box = t.closest('.cam'); return openCam(box, camFacing(box) === 'user' ? 'environment' : 'user'); }
+  if (act === 'shutter') {
+    const box = t.closest('.cam');
+    let blob;
+    try { blob = await snap(box); } catch (err) { return toast(err.message); }
+    closeCam(box);
+    if (t.dataset.for === 'add') { closeSheet($('#dlg-add')); return addFromBlob(blob); }
+    if (t.dataset.for === 'log' && logDraft) return setLogPhoto(blob);
+    return;
+  }
+
+  // Log today
+  if (act === 'log') return openLog();
+  if (act === 'log-outfit') return openLog({ fromOutfit: true });
+  if (t.dataset.logItem && logDraft) {
+    toggleIn(logDraft.itemIds, t.dataset.logItem);
+    t.setAttribute('aria-pressed', String(logDraft.itemIds.includes(t.dataset.logItem)));
+    $('#log-count').textContent = logDraft.itemIds.length;
+    return;
+  }
+  if (act === 'log-skip' && logDraft) { logDraft.skip = true; return refreshLogPhoto(); }
+  if (act === 'log-retake' && logDraft) {
+    if (logDraft.photoURL) URL.revokeObjectURL(logDraft.photoURL);
+    Object.assign(logDraft, { photo: null, photoURL: null, photoId: null, skip: false });
+    return refreshLogPhoto();
+  }
+  if (act === 'log-library' && logDraft) { const f = await pickImage(); if (f) setLogPhoto(f); return; }
+  if (act === 'log-save' && logDraft) return saveLog();
+  if (act === 'day-photo-del' && dayDraft) { dayDraft.dropped = dayDraft.photoId; dayDraft.photoId = null; dayDraft.note = $('#day-note').value; return renderDay(); }
   if (act === 'settings') return openSettings();
 
   // Item sheet
@@ -1050,13 +1384,6 @@ document.addEventListener('click', async (e) => {
     save();
     return toast(`Saved to your lookbook as “${o.name}” ♡`);
   }
-  if (act === 'wear-today') {
-    M.wear(state, M.todayISO(), Object.values(outfit.pieces));
-    M.rateOutfit(state, outfit.pieces, true);
-    save();
-    renderToday();
-    return toast('Noted in your diary for today 📔');
-  }
   if (act === 'swipe-yes') return swipe(true);
   if (act === 'swipe-no') return swipe(false);
   if (act === 'swipe-save') return swipe(true, true);
@@ -1076,7 +1403,7 @@ document.addEventListener('click', async (e) => {
   }
 
   // Looks
-  if (t.dataset.mode && t.closest('#looks-mode')) { looksMode = t.dataset.mode; return renderLooks(); }
+  if (t.dataset.mode && t.closest('#looks-mode')) { looksMode = t.dataset.mode; return show(looksMode === 'diary' ? 'calendar' : 'outfits'); }
   if (t.dataset.look) return openLook(t.dataset.look);
   if (act === 'delete-look') {
     const id = $('#dlg-look').dataset.id;
@@ -1092,12 +1419,12 @@ document.addEventListener('click', async (e) => {
     closeSheet($('#dlg-look'));
     outfit = { pieces: { ...o.pieces }, why: '' };
     locks = {};
-    if (act === 'look-wear') {
-      M.wear(state, M.todayISO(), Object.values(o.pieces), { outfitId: o.id });
-      save();
-      toast('Noted in your diary for today 📔');
-    }
     todayMode = 'flat';
+    if (act === 'look-wear') {
+      openLog({ fromOutfit: true });
+      logDraft.outfitId = o.id;
+      return render();
+    }
     return show('today');
   }
   if (t.dataset.month) {
@@ -1122,12 +1449,14 @@ document.addEventListener('click', async (e) => {
   if (act === 'day-save') {
     const note = $('#day-note').value;
     if (!dayDraft.itemIds.length && !note.trim()) M.clearDiary(state, dayDraft.date);
-    else M.wear(state, dayDraft.date, dayDraft.itemIds, { outfitId: dayDraft.outfitId, note });
+    else M.wear(state, dayDraft.date, dayDraft.itemIds, { outfitId: dayDraft.outfitId, note, photoId: dayDraft.photoId });
+    if (dayDraft.dropped) dropPhoto(dayDraft.dropped);
     save();
     closeSheet($('#dlg-day'));
     return renderLooks();
   }
   if (act === 'day-clear') {
+    dropPhoto(M.diaryFor(state, dayDraft.date)?.photoId);
     M.clearDiary(state, dayDraft.date);
     save();
     closeSheet($('#dlg-day'));
@@ -1141,6 +1470,66 @@ document.addEventListener('click', async (e) => {
     save();
     renderWish();
     return toast(`${g.wish.name} is on your wishlist`);
+  }
+  if (t.dataset.wish) return openWish(t.dataset.wish);
+  if (act === 'wish-paste') {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) return addWishFromText(text);
+    } catch {}
+    $('#wish-q')?.focus();
+    return toast('Paste the link into the box');
+  }
+  if (act === 'wish-refresh' && wishDraft) {
+    readWishFields();
+    M.updateWish(state, wishDraft.id, wishDraft);
+    await fetchPreview(M.findWish(state, wishDraft.id));
+    wishDraft = JSON.parse(JSON.stringify(M.findWish(state, wishDraft.id)));
+    renderWish();
+    return renderWishSheet();
+  }
+  if (act === 'wish-photo' && wishDraft) {
+    readWishFields();
+    const f = await pickImage();
+    if (!f) return;
+    const { original, w, h } = await importPhoto(f);
+    const { thumb, colours } = await renderPhoto(original, null);
+    const photoId = `w${M.newId()}`;
+    await storePhoto(photoId, { original, thumb, cutout: null, w, h });
+    if (wishDraft.photoId && wishDraft.photoId !== M.findWish(state, wishDraft.id)?.photoId) dropPhoto(wishDraft.photoId);
+    wishDraft.photoId = photoId;
+    if (colours[0]) wishDraft.colour = colours[0].hex;
+    return renderWishSheet();
+  }
+  if (act === 'wish-save' && wishDraft) {
+    readWishFields();
+    const before = M.findWish(state, wishDraft.id);
+    if (before?.photoId && before.photoId !== wishDraft.photoId) dropPhoto(before.photoId);
+    const linkChanged = before && before.link !== wishDraft.link;
+    const w = M.updateWish(state, wishDraft.id, wishDraft);
+    save();
+    closeSheet($('#dlg-wish'));
+    renderWish();
+    if (linkChanged && w?.link) { await fetchPreview(w); renderWish(); }
+    return;
+  }
+  if (act === 'wish-got' && wishDraft) {
+    readWishFields();
+    M.updateWish(state, wishDraft.id, wishDraft);
+    const it = M.wishToItem(state, wishDraft.id);
+    save();
+    closeSheet($('#dlg-wish'));
+    renderWish();
+    return toast(`${it.name} moved to your closet 🎉`);
+  }
+  if (act === 'wish-remove' && wishDraft) {
+    const snapshot = JSON.parse(JSON.stringify(state));
+    const gone = M.removeWish(state, wishDraft.id);
+    save();
+    closeSheet($('#dlg-wish'));
+    renderWish();
+    if (gone?.photoId && !DEMO) setTimeout(() => { if (!M.usedPhotoIds(state).includes(gone.photoId)) dropPhoto(gone.photoId); }, 7000);
+    return toast('Removed', () => { state = snapshot; save(); renderWish(); });
   }
   if (t.dataset.got) {
     const it = M.wishToItem(state, t.dataset.got);
@@ -1182,10 +1571,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.id === 'place-form') searchPlace($('#place-q').value);
-  if (e.target.id === 'wish-form') {
-    const w = M.addWish(state, { name: $('#wish-q').value });
-    if (w) { save(); renderWish(); }
-  }
+  if (e.target.id === 'wish-form') addWishFromText($('#wish-q').value);
 });
 
 document.addEventListener('keydown', (e) => {
@@ -1232,7 +1618,13 @@ async function start() {
   if (params.get('looks') === 'diary') looksMode = 'diary';
   show((location.hash || '#closet').slice(1));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind };
+  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind, openLog, openWish, addFromBlob };
+  // Shared from another app (Android's share sheet; on iPhone, paste instead): the link becomes a wish.
+  const shared = [params.get('title'), params.get('text'), params.get('url')].filter(Boolean).join(' ');
+  if (shared && extractURL(shared) && !DEMO) {
+    history.replaceState(null, '', `./#wish`);
+    addWishFromText(shared);
+  } else setTimeout(checkPrices, 1500);
 }
 
 start();

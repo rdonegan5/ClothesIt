@@ -89,8 +89,7 @@ const fakePhoto = `(async () => {
   for (let y = 18; y < 54; y += 2.2) { g.beginPath(); g.moveTo(17, y); g.lineTo(47, y); g.stroke(); }
   g.restore();
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
-  const dt = new DataTransfer(); dt.items.add(new File([blob], 'IMG_2041.jpg', { type: 'image/jpeg' }));
-  const input = document.querySelector('#file-photo'); input.files = dt.files; input.dispatchEvent(new Event('change'));
+  await __cb.addFromBlob(new File([blob], 'IMG_2041.jpg', { type: 'image/jpeg' }));
   await new Promise((r) => setTimeout(r, 1500));
 })()`;
 await shot('12-photo-added', `?demo&${W}#closet`, fakePhoto);
@@ -98,6 +97,23 @@ await shot('13-photo-cutout', `?demo&${W}#closet`, `${fakePhoto}.then(async () =
 const pinkCardi = `__cb.openItem(__cb.state().items.find((i) => i.name === 'Pink cardigan').id); __cb.openFind(); await new Promise((r) => setTimeout(r, 5000));`;
 await shot('14-find-picture', `?demo&${W}#closet`, `(async () => { ${pinkCardi} })()`);
 await shot('15-picture-picked', `?demo&${W}#closet`, `(async () => { ${pinkCardi} document.querySelector('.find-pic')?.click(); await new Promise((r) => setTimeout(r, 4000)); })()`);
+
+// Round 3: the + sheet with a live camera, the Today log, a wish with a shop preview.
+const wait = (ms) => `await new Promise((r) => setTimeout(r, ${ms}));`;
+await shot('16-add-camera', `?demo&${W}#closet`, `(async () => { __cb.openAdd(); ${wait(1800)} })()`);
+await shot('17-log-today', `?demo&${W}&seed=7#closet`, `(async () => { __cb.openLog(); ${wait(1800)} })()`);
+await shot('18-wish-sheet', `?demo&${W}#wish`, `__cb.openWish(__cb.state().wishlist[0].id)`);
+
+// PC width (1440×900): sidebar, closet in the middle, Today docked on the right.
+await b.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false });
+await b.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0' });
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+await shot('pc-1-closet', `?demo&${W}&seed=7#closet`);
+await shot('pc-2-outfits', `?demo&${W}&seed=7#outfits`);
+await shot('pc-3-calendar', `?demo&${W}&seed=7#calendar`);
+await shot('pc-4-wishlist', `?demo&${W}&seed=7#wish`);
+await shot('pc-5-log', `?demo&${W}&seed=7#closet`, `(async () => { __cb.openLog(); ${wait(1800)} })()`);
+await shot('pc-6-empty', `#closet`, `indexedDB.deleteDatabase('clothingbook')`);
 
 await b.close();
 if (server) server.kill();

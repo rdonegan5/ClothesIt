@@ -1,8 +1,8 @@
 // Everything ClothingBook keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212135';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612212135';
-import { PATTERNS } from './icons.js?v=202612212135';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212237';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612212237';
+import { PATTERNS } from './icons.js?v=202612212237';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -77,8 +77,8 @@ export function normalise(raw) {
     .map((o) => ({ id: o.id, name: String(o.name || ''), pieces: { ...o.pieces }, mood: o.mood || null, createdAt: o.createdAt || todayISO(), weather: o.weather || null }));
   s.diary = arr(raw.diary)
     .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
-    .map((d) => ({ date: d.date, itemIds: arr(d.itemIds).filter((id) => ids.has(id)), outfitId: d.outfitId || null, note: String(d.note || '') }));
-  s.wishlist = arr(raw.wishlist).filter((w) => w && w.id && w.name);
+    .map((d) => ({ date: d.date, itemIds: arr(d.itemIds).filter((id) => ids.has(id)), outfitId: d.outfitId || null, note: String(d.note || ''), photoId: d.photoId || null }));
+  s.wishlist = arr(raw.wishlist).filter((w) => w && w.id && w.name).map(cleanWish);
   s.ratings = raw.ratings && typeof raw.ratings === 'object' ? { ...raw.ratings } : {};
   s.customTags = strs(raw.customTags);
   s.settings = { ...s.settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) };
@@ -158,16 +158,17 @@ export function diaryFor(state, date) {
   return state.diary.find((d) => d.date === date) || null;
 }
 
-export function wear(state, date, itemIds, { outfitId = null, note } = {}) {
+export function wear(state, date, itemIds, { outfitId = null, note, photoId } = {}) {
   let entry = diaryFor(state, date);
   if (!entry) {
-    entry = { date, itemIds: [], outfitId: null, note: '' };
+    entry = { date, itemIds: [], outfitId: null, note: '', photoId: null };
     state.diary.push(entry);
     state.diary.sort((a, b) => a.date.localeCompare(b.date));
   }
   entry.itemIds = [...new Set(itemIds.filter((id) => findItem(state, id)))];
   entry.outfitId = outfitId;
   if (note !== undefined) entry.note = note;
+  if (photoId !== undefined) entry.photoId = photoId; // a mirror photo of the day
   return entry;
 }
 
@@ -205,17 +206,50 @@ export function rateOutfit(state, pieces, like) {
 
 // ---------- Wishlist ----------
 
-export function addWish(state, { name, type = null, kind = null, colour = null, note = '', link = '' }, today = todayISO()) {
+export function addWish(state, { name, type = null, kind = null, colour = null, note = '', link = '', price = null, currency = null }, today = todayISO()) {
   const clean = String(name || '').trim();
   if (!clean) return null;
-  const dup = state.wishlist.find((w) => w.name.toLowerCase() === clean.toLowerCase());
+  const url = cleanLink(link);
+  const dup = url ? state.wishlist.find((w) => w.link === url) : state.wishlist.find((w) => !w.link && w.name.toLowerCase() === clean.toLowerCase());
   if (dup) return dup;
   const k = kind || guessKind(clean) || (type ? defaultKind(type) : 'tshirt');
   const ids = guessColours(clean);
   const pattern = guessPattern(clean) || 'plain';
-  const wish = { id: newId(), name: clean, type: type || typeOf(k), kind: k, colour: colour || paletteById(ids[0] || guessColour(clean))?.hex || '#f0a3b6', pattern, colour2: pattern !== 'plain' && ids[1] ? paletteById(ids[1])?.hex || null : null, note, link, addedAt: today };
+  const wish = { id: newId(), name: clean, type: type || typeOf(k), kind: k, colour: colour || paletteById(ids[0] || guessColour(clean))?.hex || '#f0a3b6', pattern, colour2: pattern !== 'plain' && ids[1] ? paletteById(ids[1])?.hex || null : null, note, addedAt: today, ...wishExtras({ link, price, currency }) };
   state.wishlist.push(wish);
   return wish;
+}
+
+// Shopping link, typed price, the cached link preview (links.js), a price drop, a photo you added.
+const cleanLink = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim().slice(0, 2000) : '');
+const cleanPrice = (p) => {
+  const n = typeof p === 'string' ? Number.parseFloat(p.replace(/[^\d.]/g, '')) : p;
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+};
+function wishExtras(w) {
+  const pv = w.preview && typeof w.preview === 'object' ? w.preview : null;
+  return {
+    link: cleanLink(w.link),
+    price: cleanPrice(w.price),
+    currency: typeof w.currency === 'string' && /^[A-Z]{3}$/.test(w.currency) ? w.currency : null,
+    preview: pv ? { title: String(pv.title || ''), image: pv.image || null, icon: pv.icon || null, site: String(pv.site || ''), price: cleanPrice(pv.price), currency: pv.currency || null, fetchedAt: Number(pv.fetchedAt) || 0 } : null,
+    drop: w.drop && Number.isFinite(w.drop.from) && Number.isFinite(w.drop.to) ? { from: w.drop.from, to: w.drop.to, at: Number(w.drop.at) || 0 } : null,
+    photoId: w.photoId || null,
+  };
+}
+function cleanWish(w) {
+  return { ...w, name: String(w.name), note: String(w.note || ''), ...wishExtras(w) };
+}
+
+export function findWish(state, id) {
+  return state.wishlist.find((w) => w.id === id) || null;
+}
+
+export function updateWish(state, id, patch) {
+  const i = state.wishlist.findIndex((w) => w.id === id);
+  if (i < 0) return null;
+  state.wishlist[i] = cleanWish({ ...state.wishlist[i], ...patch, id });
+  return state.wishlist[i];
 }
 
 export function removeWish(state, id) {
@@ -228,10 +262,15 @@ export function removeWish(state, id) {
 export function wishToItem(state, id, today = todayISO()) {
   const w = removeWish(state, id);
   if (!w) return null;
-  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, pattern: w.pattern, colour2: w.colour2, weather: suggestedWeather(w.kind), notes: w.note }, today);
+  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, pattern: w.pattern, colour2: w.colour2, photoId: w.photoId || null, weather: suggestedWeather(w.kind), notes: w.note }, today);
 }
 
 // ---------- Backup ----------
+
+// Every photo the state points at (clothes, mirror photos in the diary, wish photos).
+export function usedPhotoIds(state) {
+  return [...new Set([...state.items.map((i) => i.photoId), ...state.diary.map((d) => d.photoId), ...state.wishlist.map((w) => w.photoId)].filter(Boolean))];
+}
 
 // photos: { photoId: { original, thumb, cutout } } as data: URLs (the app fills it in).
 export function exportBackup(state, photos = {}) {
