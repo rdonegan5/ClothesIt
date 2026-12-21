@@ -11,10 +11,11 @@
     <meta name="format-detection" content="telephone=no" />
     <title>ClothingBook: your cozy closet and outfit maker</title>
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
-    <link rel="stylesheet" href="style.css?v=202612212237" />
+    <script>try{if(localStorage.getItem('cb-empty')==='1'&&!/[?&]demo/.test(location.search))document.documentElement.classList.add('closet-empty')}catch(e){}</script>
+    <link rel="stylesheet" href="style.css?v=202612212341" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612212237" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612212341" type="image/svg+xml" />
   </head>
   <body data-view="closet">
     <div class="corner tl" aria-hidden="true"></div>
@@ -30,9 +31,6 @@
           </button>
         </header>
         <div id="closet-body" class="body"></div>
-        <button type="button" class="fab" data-act="add" aria-label="Add clothes">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
       </section>
 
       <section id="view-today" class="view" aria-label="Today's outfit" hidden>
@@ -63,6 +61,8 @@
         <div id="wish-body" class="body"></div>
       </section>
     </main>
+
+    <button type="button" class="fab" data-act="add" aria-label="Add clothes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
 
     <nav class="tabs" aria-label="Screens">
       <div class="brand wide-only"><img src="favicon.svg" alt="" width="34" height="34" /><b>ClothingBook</b></div>
@@ -109,6 +109,6 @@
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612212237"></script>
+    <script type="module" src="src/app.js?v=202612212341"></script>
   </body>
 </html>

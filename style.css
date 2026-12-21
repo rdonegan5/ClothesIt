@@ -57,7 +57,8 @@ a { color: var(--red); }
 
 main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
 .view { padding: calc(var(--safe-t) + 14px) 16px 16px; animation: fade 0.25s ease; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Opacity only: a transform here would make fixed children (sheets, buttons) jump while it plays. */
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 .top { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 30px 6px 6px; }
 .top h1 { flex: 1; margin: 0; font: italic 600 31px/1.1 var(--serif); letter-spacing: 0.2px; color: var(--berry); display: flex; align-items: center; gap: 4px; }
@@ -147,13 +148,21 @@ main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
 .empty { text-align: center; padding: 34px 16px; }
 .empty p { font: italic 500 19px/1.35 var(--serif); color: var(--ink-soft); margin: 0 auto 14px; max-width: 320px; }
 
-/* Floating add button */
+/* Add button: a small corner button, fixed from the first paint (it lives outside the views, so
+   nothing moves it). Only on the closet; an empty closet shows the big centred + instead. */
 .fab {
-  position: fixed; right: max(18px, calc(50% - 302px)); bottom: calc(100px + var(--safe-b)); width: 60px; height: 60px; border-radius: 18px; border: 2px solid #d24c66;
-  background: linear-gradient(#ec8499, #dc5a73); box-shadow: 0 5px 0 var(--edge-rose), 0 10px 18px rgba(180, 60, 80, 0.2); display: grid; place-items: center; cursor: pointer; z-index: 5;
+  position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(96px + var(--safe-b)); width: 54px; height: 54px; border-radius: 16px; border: 2px solid #d24c66;
+  background: linear-gradient(#ec8499, #dc5a73); box-shadow: 0 4px 0 var(--edge-rose), 0 8px 16px rgba(180, 60, 80, 0.18); display: none; place-items: center; cursor: pointer; z-index: 5;
 }
-.fab svg { width: 28px; height: 28px; stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
-.fab:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge-rose); }
+body[data-view='closet'] .fab { display: grid; }
+html.closet-empty .fab { display: none !important; }
+.fab svg { width: 26px; height: 26px; stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
+.fab:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge-rose); }
+/* The empty closet's one big action */
+.big-add { width: 112px; height: 112px; border-radius: 50%; border: 2px solid #d24c66; background: linear-gradient(#ec8499, #dc5a73); box-shadow: 0 5px 0 var(--edge-rose), 0 14px 26px rgba(180, 60, 80, 0.22); display: grid; place-items: center; margin: 8px auto 18px; cursor: pointer; }
+.big-add svg { width: 46px; height: 46px; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.big-add:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge-rose); }
+.empty.first { padding-top: 12vh; }
 
 /* Tab bar: a solid little shelf, no glass */
 .tabs {
@@ -431,6 +440,26 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
 /* Phone-only and wide-only pieces */
 @media (max-width: 1079.98px) {
   .wide-only { display: none !important; }
+
+  /* Phone pager: the four screens side by side; swipe, or tap a tab and it slides (scroll-snap). */
+  html, body { height: 100%; overflow: hidden; }
+  body { padding-bottom: 0; }
+  main { display: flex; height: 100dvh; max-width: none; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  main::-webkit-scrollbar { display: none; }
+  .view { flex: 0 0 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; padding-bottom: calc(120px + var(--safe-b)); animation: none; -webkit-overflow-scrolling: touch; }
+  .view > * { max-width: 608px; margin-left: auto; margin-right: auto; }
+  /* Sideways lists keep their own swipe instead of turning the page. */
+  .chips.scroll, .slot-strip { overscroll-behavior-x: contain; }
+
+  /* Sheets: full height under the status bar, sized to what's visible (Safari's toolbar, the keyboard). */
+  dialog.sheet, dialog.sheet.tall {
+    position: fixed; inset: auto 0 auto 0; margin: 0; width: 100%; max-width: none; max-height: none;
+    top: calc(var(--vv-top, 0px) + var(--safe-t) + 8px);
+    height: calc(var(--vv-h, 100dvh) - var(--safe-t) - 8px);
+  }
+  /* The + sheet: the camera fills the space above the two buttons. */
+  #dlg-add .sheet-body { display: flex; flex-direction: column; }
+  #dlg-add .cam { flex: 1; aspect-ratio: auto; max-height: none; min-height: 220px; width: 100%; margin-bottom: 12px; }
 }
 
 /* Wide screens (PC): sidebar on the left, closet in the middle, Today docked on the right */
@@ -474,3 +503,98 @@ a.btn { display: inline-block; text-decoration: none; }
   .tabs .side-log { font-size: 15.5px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* Line florals: a faint sprig wallpaper, vines on the PC sidebar, garlands in empty places,
+   tiny sprigs on cards and headings. Fainter than the corner sprays, so it stays calm. */
+body::before { content: ''; position: fixed; inset: 0; background: var(--wall) repeat 0 0 / 220px 220px; opacity: 0.5; pointer-events: none; z-index: 0; }
+.garland { display: block; width: 220px; height: 38px; margin: 18px auto 0; background: var(--garland) no-repeat center / contain; opacity: 0.85; }
+.empty .garland { margin-top: 22px; }
+.end-garland { margin: 30px auto 10px; opacity: 0.7; }
+.section { position: relative; }
+.section::after { content: ''; display: inline-block; width: 30px; height: 24px; margin-left: 6px; vertical-align: -4px; background: var(--lsprig) no-repeat center / contain; opacity: 0.8; }
+.card.look::after, .card.cal::after, .card.weather::after { content: ''; position: absolute; top: -9px; right: 10px; width: 34px; height: 28px; background: var(--lsprig) no-repeat center / contain; transform: scaleX(-1); pointer-events: none; }
+.link-quiet { display: inline-block; margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
+@media (min-width: 1080px) {
+  .tabs::after { content: ''; position: absolute; top: 0; bottom: 0; right: -31px; width: 60px; background: var(--vine) repeat-y center 40px / 60px 240px; pointer-events: none; opacity: 0.9; }
+  .tabs::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: 74px; height: 120px; background: var(--garland) no-repeat center bottom / 196px auto; opacity: 0.55; pointer-events: none; transform: rotate(-4deg); }
+  #view-today::after { content: ''; display: block; height: 40px; margin: 22px 0 0; background: var(--garland) no-repeat center / 240px auto; opacity: 0.6; }
+}
+
+/* Arrange (drag pieces on the flat-lay) and Share */
+.tools { gap: 4px; margin: -2px 0 2px; }
+.tools .btn { display: inline-flex; align-items: center; gap: 6px; color: var(--berry); }
+.tools .btn svg { width: 18px; height: 18px; }
+.board.arranging { touch-action: none; box-shadow: inset 0 0 0 2px var(--pink); }
+.piece.movable { cursor: grab; touch-action: none; transition: none; user-select: none; -webkit-user-select: none; }
+.piece.movable .pic { outline: none; }
+.piece.movable.active { z-index: 20 !important; }
+.piece.movable.active .pic { outline: 1.5px dashed rgba(201, 56, 79, 0.6); outline-offset: 2px; border-radius: 6px; }
+.piece.movable:not(.active) .rz { opacity: 0.75; transform: scale(0.8); }
+.rz { position: absolute; right: -9px; bottom: -9px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--rose); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); cursor: nwse-resize; touch-action: none; }
+.arrange-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.arrange-bar span { flex: 1; }
+.arrange-bar .btn { margin: 0; }
+.sheet-foot .icon-btn.share { flex: none; }
+.sheet-foot .icon-btn.share svg, .icon-btn.share svg { stroke: var(--berry); }
+
+/* ---------- Button style mock-ups (round 4): html[data-btn=soft|glass|stitch]. Not the default yet. ---------- */
+/* Shared: no ledges, no press-down drop. */
+html[data-btn] .btn, html[data-btn] .chip, html[data-btn] .icon-btn, html[data-btn] .log-btn, html[data-btn] .x, html[data-btn] .round, html[data-btn] .fab, html[data-btn] .big-add,
+html[data-btn] .item .frame, html[data-btn] .card, html[data-btn] .look-card, html[data-btn] .diary-row, html[data-btn] .list-btn, html[data-btn] .find-pic, html[data-btn] .slot-ctl button,
+html[data-btn] .seg button[aria-pressed='true'], html[data-btn] .tabs button[aria-current], html[data-btn] .type[aria-pressed='true'], html[data-btn] .pick[aria-pressed='true'], html[data-btn] .drop-badge { margin-bottom: 0; }
+html[data-btn] .btn:active, html[data-btn] .chip:active, html[data-btn] .icon-btn:active, html[data-btn] .log-btn:active, html[data-btn] .x:active, html[data-btn] .round:active, html[data-btn] .fab:active, html[data-btn] .big-add:active, html[data-btn] .item:active .frame, html[data-btn] .slot-ctl button:active { transform: scale(0.97); }
+
+/* 1. Soft & elegant: flat paper, a thin rose outline, a whisper of shadow. */
+html[data-btn='soft'] { --shadow: 0 1px 2px rgba(120, 70, 60, 0.08); }
+html[data-btn='soft'] .btn, html[data-btn='soft'] .chip, html[data-btn='soft'] .icon-btn, html[data-btn='soft'] .log-btn, html[data-btn='soft'] .x, html[data-btn='soft'] .round, html[data-btn='soft'] .slot-ctl button, html[data-btn='soft'] .list-btn {
+  border-width: 1px; border-color: #e8c3c9; box-shadow: 0 1px 2px rgba(120, 70, 60, 0.07); background: #fffcf9; }
+html[data-btn='soft'] .btn, html[data-btn='soft'] .log-btn { border-radius: 999px; font-weight: 650; letter-spacing: 0.2px; }
+html[data-btn='soft'] .chip { border-radius: 999px; font-weight: 600; }
+html[data-btn='soft'] .chip[aria-pressed='true'] { background: #fbe9ec; border-color: var(--rose); color: var(--berry); box-shadow: none; }
+html[data-btn='soft'] .btn.primary, html[data-btn='soft'] .round.like, html[data-btn='soft'] .fab, html[data-btn='soft'] .big-add, html[data-btn='soft'] .drop-badge {
+  background: #d95a73; border: 1px solid #c94a63; box-shadow: 0 2px 8px rgba(201, 56, 79, 0.18); text-shadow: none; color: #fff; }
+html[data-btn='soft'] .btn.ghost { background: none; border-color: transparent; box-shadow: none; }
+html[data-btn='soft'] .card, html[data-btn='soft'] .item .frame, html[data-btn='soft'] .look-card, html[data-btn='soft'] .diary-row, html[data-btn='soft'] .find-pic, html[data-btn='soft'] .tabs {
+  border-width: 1px; box-shadow: 0 1px 3px rgba(120, 70, 60, 0.07), 0 8px 20px rgba(120, 70, 60, 0.05); }
+html[data-btn='soft'] .seg { border-width: 1px; box-shadow: none; border-radius: 999px; }
+html[data-btn='soft'] .seg button { border-radius: 999px; }
+html[data-btn='soft'] .seg button[aria-pressed='true'], html[data-btn='soft'] .tabs button[aria-current], html[data-btn='soft'] .type[aria-pressed='true'], html[data-btn='soft'] .pick[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--pink); border-color: transparent; }
+html[data-btn='soft'] .fab { border-radius: 50%; }
+
+/* 2. Glassy / frosted: milky translucent panes with a bright top edge. */
+html[data-btn='glass'] .btn, html[data-btn='glass'] .chip, html[data-btn='glass'] .icon-btn, html[data-btn='glass'] .log-btn, html[data-btn='glass'] .x, html[data-btn='glass'] .round, html[data-btn='glass'] .slot-ctl button, html[data-btn='glass'] .list-btn,
+html[data-btn='glass'] .tabs, html[data-btn='glass'] .card, html[data-btn='glass'] .item .frame, html[data-btn='glass'] .look-card, html[data-btn='glass'] .diary-row, html[data-btn='glass'] .find-pic {
+  background: linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 250, 246, 0.55)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 1px rgba(150, 100, 90, 0.08), 0 6px 18px rgba(150, 90, 80, 0.1); }
+html[data-btn='glass'] .btn, html[data-btn='glass'] .chip, html[data-btn='glass'] .log-btn { border-radius: 14px; font-weight: 650; }
+html[data-btn='glass'] .chip[aria-pressed='true'] { background: linear-gradient(rgba(251, 214, 222, 0.85), rgba(248, 196, 208, 0.6)); color: var(--berry); }
+html[data-btn='glass'] .btn.primary, html[data-btn='glass'] .round.like, html[data-btn='glass'] .fab, html[data-btn='glass'] .big-add, html[data-btn='glass'] .drop-badge {
+  background: linear-gradient(rgba(240, 130, 152, 0.92), rgba(214, 74, 100, 0.92)); border: 1px solid rgba(255, 255, 255, 0.55); color: #fff; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 18px rgba(201, 56, 79, 0.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html[data-btn='glass'] .btn.ghost { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-btn='glass'] .seg { background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: inset 0 1px 2px rgba(150, 100, 90, 0.08); }
+html[data-btn='glass'] .seg button[aria-pressed='true'], html[data-btn='glass'] .tabs button[aria-current], html[data-btn='glass'] .type[aria-pressed='true'], html[data-btn='glass'] .pick[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.85); border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 2px 8px rgba(201, 56, 79, 0.12); }
+html[data-btn='glass'] .fab { border-radius: 18px; }
+
+/* 3. Stitched / fabric: soft linen buttons with a sewn dashed seam inside. */
+html[data-btn='stitch'] .btn, html[data-btn='stitch'] .chip, html[data-btn='stitch'] .log-btn, html[data-btn='stitch'] .icon-btn, html[data-btn='stitch'] .x, html[data-btn='stitch'] .round, html[data-btn='stitch'] .list-btn {
+  background-color: #fbf3ea; background-image: repeating-linear-gradient(45deg, rgba(160, 110, 90, 0.035) 0 2px, transparent 2px 5px);
+  border: 1px solid #e6cdbd; box-shadow: inset 0 0 0 3px #fbf3ea, inset 0 0 0 4.5px rgba(205, 140, 150, 0.0), 0 1px 2px rgba(120, 70, 60, 0.1); position: relative; }
+html[data-btn='stitch'] .btn::after, html[data-btn='stitch'] .chip::after, html[data-btn='stitch'] .log-btn::after, html[data-btn='stitch'] .fab::after, html[data-btn='stitch'] .big-add::after, html[data-btn='stitch'] .round::after {
+  content: ''; position: absolute; inset: 3px; border: 1.3px dashed rgba(196, 120, 136, 0.55); border-radius: inherit; pointer-events: none; }
+html[data-btn='stitch'] .btn, html[data-btn='stitch'] .log-btn { border-radius: 12px; font-weight: 700; }
+html[data-btn='stitch'] .chip { border-radius: 10px; }
+html[data-btn='stitch'] .chip[aria-pressed='true'] { background-color: #fbe3e6; border-color: #eab0bb; color: var(--berry); box-shadow: 0 1px 2px rgba(120, 70, 60, 0.1); }
+html[data-btn='stitch'] .btn.primary, html[data-btn='stitch'] .round.like, html[data-btn='stitch'] .fab, html[data-btn='stitch'] .big-add {
+  background-color: #d95a73; background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 5px); border: 1px solid #c04860; color: #fff; text-shadow: none; box-shadow: 0 2px 4px rgba(150, 40, 60, 0.2); position: fixed; }
+html[data-btn='stitch'] .btn.primary, html[data-btn='stitch'] .round.like, html[data-btn='stitch'] .big-add { position: relative; }
+html[data-btn='stitch'] .btn.primary::after, html[data-btn='stitch'] .round.like::after, html[data-btn='stitch'] .fab::after, html[data-btn='stitch'] .big-add::after { border-color: rgba(255, 255, 255, 0.7); }
+html[data-btn='stitch'] .btn.ghost { background: none; border-color: transparent; box-shadow: none; }
+html[data-btn='stitch'] .btn.ghost::after { display: none; }
+html[data-btn='stitch'] .card, html[data-btn='stitch'] .item .frame, html[data-btn='stitch'] .look-card, html[data-btn='stitch'] .diary-row, html[data-btn='stitch'] .tabs, html[data-btn='stitch'] .find-pic {
+  border: 1px solid #e6cdbd; box-shadow: 0 1px 2px rgba(120, 70, 60, 0.08), 0 6px 14px rgba(120, 70, 60, 0.05); }
+html[data-btn='stitch'] .seg { border-width: 1px; box-shadow: none; }
+html[data-btn='stitch'] .seg button[aria-pressed='true'], html[data-btn='stitch'] .tabs button[aria-current], html[data-btn='stitch'] .type[aria-pressed='true'], html[data-btn='stitch'] .pick[aria-pressed='true'] {
+  box-shadow: none; border: 1.3px dashed rgba(196, 120, 136, 0.7); }
+html[data-btn='stitch'] .slot-ctl button { box-shadow: none; border-width: 1px; }

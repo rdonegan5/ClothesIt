@@ -1,8 +1,9 @@
 // Everything ClothingBook keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212237';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612212237';
-import { PATTERNS } from './icons.js?v=202612212237';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212341';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612212341';
+import { PATTERNS } from './icons.js?v=202612212341';
+import { cleanArrange } from './layout.js?v=202612212341';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -74,7 +75,7 @@ export function normalise(raw) {
   const ids = new Set(s.items.map((i) => i.id));
   s.outfits = arr(raw.outfits)
     .filter((o) => o && o.id && o.pieces && typeof o.pieces === 'object')
-    .map((o) => ({ id: o.id, name: String(o.name || ''), pieces: { ...o.pieces }, mood: o.mood || null, createdAt: o.createdAt || todayISO(), weather: o.weather || null }));
+    .map((o) => ({ id: o.id, name: String(o.name || ''), pieces: { ...o.pieces }, mood: o.mood || null, createdAt: o.createdAt || todayISO(), weather: o.weather || null, arrange: cleanArrange(o.arrange) }));
   s.diary = arr(raw.diary)
     .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
     .map((d) => ({ date: d.date, itemIds: arr(d.itemIds).filter((id) => ids.has(id)), outfitId: d.outfitId || null, note: String(d.note || ''), photoId: d.photoId || null }));
@@ -137,12 +138,17 @@ export const available = (item) => !item.laundry;
 
 // ---------- Lookbook ----------
 
-export function saveOutfit(state, pieces, { name = '', mood = null, weather = null } = {}, today = todayISO()) {
+// arrange: pieces placed by hand on the flat-lay (layout.js); saving the same pieces again keeps one look
+// and takes the newer arrangement.
+export function saveOutfit(state, pieces, { name = '', mood = null, weather = null, arrange = null } = {}, today = todayISO()) {
   const clean = Object.fromEntries(Object.entries(pieces).filter(([, id]) => id && findItem(state, id)));
   const key = JSON.stringify(Object.values(clean).sort());
   const same = state.outfits.find((o) => JSON.stringify(Object.values(o.pieces).sort()) === key);
-  if (same) return same;
-  const outfit = { id: newId(), name: name || `Look ${state.outfits.length + 1}`, pieces: clean, mood, weather, createdAt: today };
+  if (same) {
+    if (arrange !== null) same.arrange = cleanArrange(arrange);
+    return same;
+  }
+  const outfit = { id: newId(), name: name || `Look ${state.outfits.length + 1}`, pieces: clean, mood, weather, createdAt: today, arrange: cleanArrange(arrange) };
   state.outfits.unshift(outfit);
   return outfit;
 }

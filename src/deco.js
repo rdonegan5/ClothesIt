@@ -48,4 +48,61 @@ export function flowerSVG(fill = '#f6c1cb') {
   return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${flower(20, 20, 15, fill, 10)}</svg>`;
 }
 
-export const toDataURL = (svg) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+// ---- Hand-drawn line florals (outline only, a whisper of fill): vines, garlands, wallpaper ----
+const INK = '#c48791';
+const STEM = '#9aa98a';
+
+// An outlined five-petal flower; `fill` is a faint wash.
+function lineFlower(cx, cy, r, turn = 0, fill = '#fbe6ea', ink = INK, w = 1.1) {
+  let s = '';
+  for (let i = 0; i < 5; i++) {
+    const a = ((turn + i * 72) * Math.PI) / 180;
+    const x = (cx + Math.cos(a) * r * 0.6).toFixed(1);
+    const y = (cy + Math.sin(a) * r * 0.6).toFixed(1);
+    s += `<ellipse cx="${x}" cy="${y}" rx="${(r * 0.46).toFixed(1)}" ry="${(r * 0.3).toFixed(1)}" transform="rotate(${turn + i * 72} ${x} ${y})" fill="${fill}" stroke="${ink}" stroke-width="${w}"/>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="${(r * 0.18).toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${w}"/>`;
+}
+// A leaf as two curves and a vein, no fill.
+function lineLeaf(x, y, len, angle, ink = STEM, w = 1.05) {
+  return `<path d="M0 0 Q${len * 0.5} ${-len * 0.34} ${len} 0 Q${len * 0.5} ${len * 0.34} 0 0 M${len * 0.15} 0 Q${len * 0.5} -1 ${len * 0.8} 0" transform="translate(${x} ${y}) rotate(${angle})" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round"/>`;
+}
+function lineBud(x, y, angle, ink = INK) {
+  return `<path d="M0 0 Q-4.5 -7 0 -12 Q4.5 -7 0 0 Z M0 0 L0 4" transform="translate(${x} ${y}) rotate(${angle})" fill="#fbe6ea" stroke="${ink}" stroke-width="1"/>`;
+}
+const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`;
+
+// A vine that climbs a tall strip; the tile repeats seamlessly (the stem starts and ends at x=30).
+export function vineSVG() {
+  const stem = `<path d="M30 0 C44 30 16 50 30 80 C44 110 16 130 30 160 C44 190 16 210 30 240" fill="none" stroke="${STEM}" stroke-width="1.2" stroke-linecap="round"/>`;
+  return svg(60, 240, stem +
+    lineLeaf(34, 22, 15, -30) + lineLeaf(24, 52, 14, 200) + lineLeaf(36, 98, 13, -20) + lineLeaf(23, 140, 15, 160) +
+    lineLeaf(35, 182, 14, -40) + lineLeaf(25, 220, 13, 190) +
+    lineFlower(42, 66, 9, 10) + lineFlower(17, 172, 8, 40) + lineBud(20, 112, -50) + lineBud(43, 206, 40) +
+    `<circle cx="47" cy="128" r="1.4" fill="${INK}" opacity=".5"/><circle cx="12" cy="30" r="1.2" fill="${INK}" opacity=".45"/>`);
+}
+
+// A low garland for empty areas and dividers.
+export function garlandSVG() {
+  const stem = `<path d="M6 26 C46 8 84 36 130 22 C176 8 214 36 254 18" fill="none" stroke="${STEM}" stroke-width="1.2" stroke-linecap="round"/>`;
+  return svg(260, 44, stem +
+    lineLeaf(30, 18, 13, -30) + lineLeaf(58, 22, 12, 30) + lineLeaf(98, 28, 13, -10) + lineLeaf(160, 14, 12, 200) + lineLeaf(196, 26, 13, -20) + lineLeaf(228, 22, 12, -60) +
+    lineFlower(78, 22, 9, 14) + lineFlower(130, 22, 11, 0) + lineFlower(182, 16, 8, 30) + lineBud(46, 18, -30) + lineBud(214, 26, 40) +
+    `<circle cx="110" cy="10" r="1.3" fill="${INK}" opacity=".5"/><circle cx="150" cy="34" r="1.3" fill="${INK}" opacity=".5"/>`);
+}
+
+// A tiny sprig for card corners and section headings.
+export function lineSprigSVG() {
+  return svg(48, 40, `<path d="M4 36 Q20 30 34 12" fill="none" stroke="${STEM}" stroke-width="1.1" stroke-linecap="round"/>` +
+    lineLeaf(12, 32, 10, -70) + lineLeaf(20, 26, 10, 20) + lineLeaf(27, 20, 9, -80) + lineFlower(36, 11, 7, 12));
+}
+
+// Wallpaper: a few scattered sprigs, drawn very pale (fainter than the vines).
+export function wallpaperSVG() {
+  const ink = '#e2c3bf', leaf = '#d5dac7';
+  const tiny = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 10 Q4 4 10 0" fill="none" stroke="${leaf}" stroke-width="1"/>${lineLeaf(2, 7, 6, -60, leaf, 0.9)}${lineFlower(11, -1, 4, 20, 'none', ink, 0.9)}</g>`;
+  return svg(220, 220, tiny(30, 40, 0) + tiny(140, 26, 40) + tiny(90, 120, -30) + tiny(186, 150, 15) + tiny(36, 180, 60) +
+    `<circle cx="100" cy="60" r="1.3" fill="${ink}"/><circle cx="170" cy="96" r="1.1" fill="${ink}"/><circle cx="60" cy="110" r="1.1" fill="${ink}"/><circle cx="130" cy="200" r="1.3" fill="${ink}"/>`);
+}
+
+export const toDataURL =(svg) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;

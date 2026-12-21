@@ -1,6 +1,6 @@
 // Shopping gaps: what the closet is missing, found from what is in it. Each gap says why and
 // suggests a piece that can go straight onto the wishlist.
-import { isNeutral, harmony, PALETTE } from './colour.js?v=202612212237';
+import { isNeutral, harmony, PALETTE } from './colour.js?v=202612212341';
 
 const hex = (id) => PALETTE.find((p) => p.id === id).hex;
 

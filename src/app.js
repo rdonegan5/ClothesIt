@@ -1,21 +1,22 @@
 // ClothingBook: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612212237';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212237';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212237';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212237';
-import { searchQuery, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212237';
-import { cornerSVG, sprigSVG, flowerSVG, toDataURL } from './deco.js?v=202612212237';
-import * as M from './model.js?v=202612212237';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212237';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212237';
-import { layoutOutfit } from './layout.js?v=202612212237';
-import { findGaps } from './gaps.js?v=202612212237';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212237';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212237';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212237';
-import { demoState } from './demo.js?v=202612212237';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612212237';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612212237';
+import * as db from './db.js?v=202612212341';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212341';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212341';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212341';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212341';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612212341';
+import * as M from './model.js?v=202612212341';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212341';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212341';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612212341';
+import { findGaps } from './gaps.js?v=202612212341';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212341';
+import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212341';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212341';
+import { drawCard, cardFileName } from './share.js?v=202612212341';
+import { demoState } from './demo.js?v=202612212341';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612212341';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612212341';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,10 +39,24 @@ let diaryMonth = null; // { y, m }
 let deck = []; // swipe mode queue
 let swipeCount = 0;
 
+// Button style to try (round 4 mock-ups): ?btn=soft | glass | stitch. Kept for the session.
+{
+  const b = params.get('btn') || sessionStorage.getItem('cb-btn');
+  if (b && ['soft', 'glass', 'stitch'].includes(b)) {
+    document.documentElement.dataset.btn = b;
+    sessionStorage.setItem('cb-btn', b);
+  }
+}
+
 // ---------- Decorations (drawn once) ----------
 document.documentElement.style.setProperty('--corner', toDataURL(cornerSVG()));
 document.documentElement.style.setProperty('--sprig', toDataURL(sprigSVG()));
 document.documentElement.style.setProperty('--flower', toDataURL(flowerSVG()));
+document.documentElement.style.setProperty('--vine', toDataURL(vineSVG()));
+document.documentElement.style.setProperty('--garland', toDataURL(garlandSVG()));
+document.documentElement.style.setProperty('--lsprig', toDataURL(lineSprigSVG()));
+document.documentElement.style.setProperty('--wall', toDataURL(wallpaperSVG()));
+const vineBreak = () => '<span class="garland" aria-hidden="true"></span>';
 
 // ---------- Saving ----------
 let saveTimer = null;
@@ -101,9 +116,9 @@ function pic(item, cls = '') {
 
 // ---------- Toast ----------
 let toastTimer;
-function toast(text, undo) {
+function toast(text, undo, label = 'Undo') {
   const t = $('#toast');
-  t.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button" data-act="undo">Undo</button>' : ''}`;
+  t.innerHTML = `<span>${esc(text)}</span>${undo ? `<button type="button" data-act="undo">${esc(label)}</button>` : ''}`;
   t.hidden = false;
   t._undo = undo;
   clearTimeout(toastTimer);
@@ -116,29 +131,98 @@ function toast(text, undo) {
 const WIDE = matchMedia('(min-width: 1080px)');
 let current = 'closet'; // the screen's name in the address (#closet, #outfits…)
 
-function show(name) {
+// On phones the four screens sit side by side in a pager (<main>, scroll-snap): swipe between them,
+// or tap a tab and it slides. All four stay rendered so a swipe never shows a blank page.
+const PAGES = ['closet', 'today', 'looks', 'wish'];
+const pager = $('main');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function viewOf(name) {
+  return name === 'outfits' || name === 'calendar' ? 'looks' : name;
+}
+
+function setActive(name) {
+  current = name;
+  const view = viewOf(name);
+  document.body.dataset.view = view;
+  for (const b of $$('.tabs [data-view]')) b.toggleAttribute('aria-current', b.dataset.view === name || (b.dataset.view === 'looks' && view === 'looks'));
+  $('#looks-title').textContent = looksMode === 'diary' ? 'Calendar' : 'Outfits';
+  if (location.hash !== `#${name}`) history.replaceState(null, '', `${location.search}#${name}`);
+}
+
+// While a tab tap slides the pager, ignore the in-between positions (they'd flip the active tab).
+let pageTarget = null;
+let pageTargetTimer = 0;
+
+function show(name, { instant = false } = {}) {
   if (!['closet', 'today', 'looks', 'outfits', 'calendar', 'wish'].includes(name)) name = 'closet';
   if (name === 'outfits') looksMode = 'book';
   if (name === 'calendar') looksMode = 'diary';
   if (name === 'looks') name = looksMode === 'diary' ? 'calendar' : 'outfits';
   if (WIDE.matches && name === 'today') name = 'closet';
-  current = name;
-  const view = name === 'outfits' || name === 'calendar' ? 'looks' : name;
-  document.body.dataset.view = view;
-  for (const s of $$('.view')) s.hidden = !(s.id === `view-${view}` || (WIDE.matches && s.id === 'view-today'));
-  for (const b of $$('.tabs [data-view]')) b.toggleAttribute('aria-current', b.dataset.view === name || (b.dataset.view === 'looks' && view === 'looks'));
-  $('#looks-title').textContent = looksMode === 'diary' ? 'Calendar' : 'Outfits';
+  const view = viewOf(name);
+  if (WIDE.matches) {
+    for (const s of $$('.view')) s.hidden = !(s.id === `view-${view}` || s.id === 'view-today');
+    setActive(name);
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  for (const s of $$('.view')) s.hidden = false;
+  const was = document.body.dataset.view;
+  setActive(name);
   render();
-  if (location.hash !== `#${name}`) history.replaceState(null, '', `${location.search}#${name}`);
-  window.scrollTo(0, 0);
+  const i = PAGES.indexOf(view);
+  if (was === view && !instant) return $(`#view-${view}`).scrollTo({ top: 0, behavior: 'smooth' });
+  pageTarget = i;
+  clearTimeout(pageTargetTimer);
+  pageTargetTimer = setTimeout(() => (pageTarget = null), 900);
+  pager.scrollTo({ left: i * pager.clientWidth, behavior: instant || reduceMotion.matches ? 'auto' : 'smooth' });
 }
-WIDE.addEventListener('change', () => show(current));
+WIDE.addEventListener('change', () => show(current, { instant: true }));
 
+let pageFrame = 0;
+pager.addEventListener('scroll', () => {
+  if (WIDE.matches) return;
+  cancelAnimationFrame(pageFrame);
+  pageFrame = requestAnimationFrame(() => {
+    const w = Math.max(1, pager.clientWidth);
+    if (pageTarget !== null) {
+      if (Math.abs(pager.scrollLeft - pageTarget * w) > 2) return;
+      pageTarget = null;
+    }
+    const view = PAGES[Math.round(pager.scrollLeft / w)];
+    if (view && view !== document.body.dataset.view) {
+      setActive(view === 'looks' ? (looksMode === 'diary' ? 'calendar' : 'outfits') : view);
+      closeAllCams(document);
+    }
+  });
+}, { passive: true });
+addEventListener('resize', () => {
+  if (!WIDE.matches) pager.scrollLeft = PAGES.indexOf(document.body.dataset.view) * pager.clientWidth;
+});
+
+// What's visible above Safari's toolbar and the keyboard, for the full-height sheets.
+function trackViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const set = () => {
+    document.documentElement.style.setProperty('--vv-h', `${vv.height}px`);
+    document.documentElement.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+  };
+  vv.addEventListener('resize', set);
+  vv.addEventListener('scroll', set);
+  set();
+}
+trackViewport();
+
+// Phones render every page (the pager shows them side by side); wide screens the one shown plus Today.
 function render(view = document.body.dataset.view) {
-  if (view === 'closet') renderCloset();
-  if (view === 'today' || WIDE.matches) renderToday();
-  if (view === 'looks') renderLooks();
-  if (view === 'wish') renderWish();
+  const all = !WIDE.matches;
+  if (all || view === 'closet') renderCloset();
+  if (all || view === 'today' || WIDE.matches) renderToday();
+  if (all || view === 'looks') renderLooks();
+  if (all || view === 'wish') renderWish();
   updateLogButtons();
 }
 
@@ -186,20 +270,24 @@ function renderCloset() {
     if (!q) return true;
     return [i.name, KIND_LABELS[i.kind], nearestColour(i.colour).name, ...i.moods, ...i.weather, ...i.tags].join(' ').toLowerCase().includes(q);
   });
+  // The corner + hides while the closet is empty (remembered, so the next load paints it right away).
+  document.documentElement.classList.toggle('closet-empty', !items.length);
+  if (!DEMO) try { localStorage.setItem('cb-empty', items.length ? '0' : '1'); } catch {}
   if (!items.length) {
-    body.innerHTML = `${installHint()}${empty('Nothing here yet. Add a piece with ＋.', '<a class="btn small" href="?demo">See a sample closet</a>')}`;
+    body.innerHTML = `${installHint()}<div class="empty first"><button type="button" class="big-add" data-act="add" aria-label="Add your first piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <p>Add your first piece.</p><a class="link-quiet" href="?demo">or see a sample closet</a>${vineBreak()}</div>`;
     return;
   }
   body.innerHTML = `${installHint()}${WIDE.matches ? '' : logReminder()}
     ${DEMO ? '<div class="card hint demo">Sample closet, not saved · <a href="./">Start yours</a></div>' : ''}
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Search colour, mood, name…" value="${esc(closetSearch)}" autocomplete="off" /></label>
     <div class="chips scroll" role="group" aria-label="Show">${chips.map(([id, label]) => `<button type="button" class="chip" data-filter="${id}" aria-pressed="${closetFilter === id}">${esc(label)}</button>`).join('')}</div>
-    <div class="grid">${shown.map(itemCard).join('') || '<p class="muted pad">No matches.</p>'}</div>`;
+    <div class="grid">${shown.map(itemCard).join('') || '<p class="muted pad">No matches.</p>'}</div><span class="garland end-garland" aria-hidden="true"></span>`;
   hydrate(body);
 }
 
 // An empty screen: one short line, at most one action.
-const empty = (line, action = '') => `<div class="empty"><p>${line}</p>${action}</div>`;
+const empty = (line, action = '') => `<div class="empty"><p>${line}</p>${action}${vineBreak()}</div>`;
 
 function itemCard(i) {
   const dots = (i.colours.length ? i.colours.slice(0, 3).map((c) => c.hex) : [i.colour]).map((h) => `<i style="background:${h}"></i>`).join('');
@@ -454,7 +542,7 @@ let findState = null; // { query, results, status: '' | 'loading' | 'none' | 'li
 
 function openFind() {
   readItemFields();
-  findState = { query: searchQuery(draft.name, KIND_LABELS[draft.kind]), results: [], status: '' };
+  findState = { query: clothingQuery(draft.name, KIND_LABELS[draft.kind]), name: draft.name, results: [], status: '' };
   renderFind();
   openSheet($('#dlg-find'));
   if (findState.query) runFind();
@@ -466,14 +554,14 @@ function renderFind() {
   const left = searchesLeft(state.settings.openverse, M.todayISO());
   const msg = {
     loading: '<p class="find-msg">Looking…</p>',
-    none: '<p class="find-msg">Nothing came up. Try fewer or simpler words, like “striped shirt”.</p>',
+    none: '<p class="find-msg">No clothes photos came up. Try one simple word, like “cardigan”.</p>',
     limit: `<p class="find-msg">That's today's ${DAILY_LIMIT} searches used up (Openverse is free and keeps it small). Try again tomorrow, or keep the drawing for now.</p>`,
     error: `<p class="find-msg">Couldn't reach Openverse${f.error ? `: ${esc(f.error)}` : ''}.</p>`,
   }[f.status] || '';
   d.innerHTML = `<div class="sheet-head"><h2>Find a picture</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
   <div class="sheet-body">
-    <form class="add-row" onsubmit="return false"><input id="find-q" type="search" value="${esc(f.query)}" placeholder="e.g. cream cable knit sweater" enterkeyhint="search" autocomplete="off" /><button type="submit" class="btn primary small" data-act="find-go">Search</button></form>
-    <p class="muted small">Openverse photos · only these words are sent · ${left} left today</p>
+    <form class="add-row" onsubmit="return false"><input id="find-q" type="search" value="${esc(f.query)}" placeholder="e.g. cardigan" enterkeyhint="search" autocomplete="off" /><button type="submit" class="btn primary small" data-act="find-go">Search</button></form>
+    <p class="muted small">Clothes photos from Openverse · only these words are sent · ${left} left today</p>
     ${msg}
     <div class="find-grid">${f.results.map((r, i) => `<button type="button" class="find-pic" data-ov="${i}" aria-label="Use ${esc(r.title)}"><img src="${esc(r.thumb)}" alt="" loading="lazy" crossorigin="anonymous" /><small>${esc(r.creator || r.title)}</small></button>`).join('')}</div>
   </div>`;
@@ -495,7 +583,7 @@ async function runFind() {
       findState.status = 'limit';
     } else if (!res.ok) throw new Error(`it answered ${res.status}`);
     else {
-      findState.results = parseResults(await res.json());
+      findState.results = rankClothing(parseResults(await res.json()), `${findState.name || ''} ${findState.query}`);
       findState.status = findState.results.length ? '' : 'none';
     }
   } catch (err) {
@@ -707,7 +795,8 @@ const SLOT_ORDER = ['accessory', 'outer', 'top', 'dress', 'bottom', 'shoes', 'ba
 
 // The outfit laid out as worn (layout.js): pieces overlap like clothes stacked on a bed.
 // With controls, tapping a piece swaps it, and a strip under the board has ↻ and lock per piece.
-function flatlay(pieces, { controls = false, small = false } = {}) {
+// Where each piece sits: the automatic layout, with any pieces moved by hand (arrange) on top.
+function outfitBoxes(pieces, arrange) {
   const byId = new Map(state.items.map((i) => [i.id, i]));
   const present = Object.fromEntries(
     Object.entries(pieces)
@@ -717,19 +806,25 @@ function flatlay(pieces, { controls = false, small = false } = {}) {
         return [slot, { kind: it.kind, photo: !!it.photoId && !it.useCutout }];
       }),
   );
-  const boxes = layoutOutfit(present);
+  return { byId, present, boxes: applyArrange(layoutOutfit(present), arrange) };
+}
+
+function flatlay(pieces, { controls = false, small = false, arrange = null, arranging = false } = {}) {
+  const { byId, present, boxes } = outfitBoxes(pieces, arrange);
   const out = boxes
     .map((b) => {
       const it = byId.get(pieces[b.slot]);
       const inner = `${pic(it)}`;
       const style = `left:${b.left}%;top:${b.top}%;width:${b.width}%;z-index:${b.z};--r:${b.rotate}deg`;
+      if (arranging) return `<div class="piece movable" style="${style}" data-slot="${b.slot}">${inner}<i class="rz" data-rz aria-hidden="true"></i></div>`;
       return controls
         ? `<button type="button" class="piece ${locks[b.slot] ? 'locked' : ''}" style="${style}" data-shuffle="${b.slot}" aria-label="Another ${SLOT_LABEL[b.slot]}">${inner}</button>`
         : `<div class="piece" style="${style}">${inner}</div>`;
     })
     .join('');
-  const board = `<div class="board ${small ? 'small' : ''}"><span class="board-flower" aria-hidden="true"></span>${out}</div>`;
+  const board = `<div class="board ${small ? 'small' : ''} ${arranging ? 'arranging' : ''}"><span class="board-flower" aria-hidden="true"></span>${out}</div>`;
   if (!controls) return board;
+  if (arranging) return `${board}<div class="arrange-bar"><span class="muted small">Drag to move · corner to resize</span><button type="button" class="btn small" data-act="arrange-reset">Auto layout</button><button type="button" class="btn small primary" data-act="arrange-done">Done</button></div>`;
   const strip = SLOT_ORDER.filter((s) => present[s])
     .map((s) => `<span class="slot-ctl ${locks[s] ? 'locked' : ''}">${pic(byId.get(pieces[s]), 'tiny')}<small>${SLOT_LABEL[s]}</small>
       <button type="button" data-shuffle="${s}" aria-label="Another ${SLOT_LABEL[s]}">↻</button><button type="button" data-lock="${s}" aria-pressed="${!!locks[s]}" aria-label="Keep this ${SLOT_LABEL[s]}">${LOCK_SVG(!!locks[s])}</button></span>`)
@@ -759,15 +854,127 @@ function renderToday() {
   }
   const worn = M.diaryFor(state, M.todayISO());
   body.innerHTML = `${base}<div class="seg-row">${seg}</div>
-    <div class="card look stitch">${flatlay(outfit.pieces, { controls: true })}
-      ${outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}</div>
-    <div class="actions">
+    <div class="card look stitch">${flatlay(outfit.pieces, { controls: true, arrange: outfit.arrange, arranging })}
+      ${!arranging && outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}</div>
+    ${arranging ? '' : `<div class="actions">
       <button type="button" class="btn" data-act="shuffle-all">↻ Shuffle</button>
       <button type="button" class="btn" data-act="save-look">♡ Save</button>
       <button type="button" class="btn primary" data-act="log-outfit">${worn ? '✓ Logged' : 'Log today'}</button>
     </div>
-    <p class="muted small center">Tap a piece to swap it.</p>`;
+    <div class="row center tools"><button type="button" class="btn small ghost" data-act="arrange">${MOVE_SVG}Arrange</button><button type="button" class="btn small ghost" data-act="share-outfit">${SHARE_SVG}Share</button></div>
+    <p class="muted small center">Tap a piece to swap it.</p>`}`;
   hydrate(body);
+  if (arranging) bindArrange($('#today-body .board'), outfit);
+}
+
+// ---------- Share a look as a picture (Web Share on phones, a download on PCs) ----------
+function piecesFor(itemIds, outfitId) {
+  const o = outfitId && state.outfits.find((x) => x.id === outfitId);
+  if (o) return { ...o.pieces };
+  const pieces = {};
+  for (const id of itemIds) {
+    const it = M.findItem(state, id);
+    if (it && !pieces[slotOf(it)]) pieces[slotOf(it)] = id;
+  }
+  return pieces;
+}
+
+const imgFrom = (src) => new Promise((resolve) => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = src;
+});
+// An SVG string as an image of a given size (Safari needs width/height to draw SVGs on a canvas).
+const svgImg = (svgText, size = 512) => imgFrom(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText.replace(/\swidth="[\d.]+"\sheight="[\d.]+"/, '').replace('<svg', `<svg width="${size}" height="${size}"${svgText.includes('xmlns=') ? '' : ' xmlns="http://www.w3.org/2000/svg"'}`))}`);
+
+const weatherLine = () => !weather ? '' : weather.manual ? BUCKETS.find((b) => b.id === weather.bucket)?.label || '' : `${showTemp(weather.tempC, state.settings.unit)} · ${weather.label}`;
+let lastCard = null; // { file, title }: kept so a second tap can share it if the first was refused
+async function shareCard({ pieces, arrange = null, title, sub = '', photoId = null }) {
+  toast('Making the picture…');
+  try {
+    const { byId, boxes } = outfitBoxes(pieces, arrange);
+    const drawn = await Promise.all(boxes.map(async (box) => {
+      const it = byId.get(pieces[box.slot]);
+      if (!it) return { box, img: null };
+      if (it.photoId) {
+        const u = await photoURL(it.photoId, it.useCutout);
+        return { box, img: u ? await imgFrom(u) : null, kind: it.useCutout ? 'cut' : 'photo' };
+      }
+      return { box, img: await svgImg(iconSVG(it.kind, it.colour, { pattern: it.pattern, colour2: it.colour2 })), kind: 'icon' };
+    }));
+    const photoSrc = photoId ? await photoURL(photoId, false) : null;
+    const [photo, corner, garland] = await Promise.all([photoSrc ? imgFrom(photoSrc) : null, svgImg(cornerSVG(), 420), imgFrom(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(garlandSVG())}`)]);
+    const css = getComputedStyle(document.documentElement);
+    const canvas = drawCard(document.createElement('canvas'), { title, sub, pieces: drawn, photo, corner, garland, serif: css.getPropertyValue('--serif').trim() || 'Georgia, serif', sans: css.getPropertyValue('--font').trim() || 'system-ui, sans-serif' });
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    lastCard = { file: new File([blob], cardFileName(title, M.todayISO()), { type: 'image/png' }), title };
+    if (window.__cbKeepCard) window.__cbLastCard = canvas.toDataURL('image/png');
+    await sendCard();
+  } catch (e) {
+    toast(`Couldn't make the picture: ${e.message}`);
+  }
+}
+
+async function sendCard() {
+  if (!lastCard) return;
+  const { file, title } = lastCard;
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      $('#toast').hidden = true;
+    } catch (e) {
+      // Safari refuses a share that starts after the picture took a moment: one more tap sends it.
+      if (e.name === 'NotAllowedError') toast('Your picture is ready', sendCard, 'Share');
+      else if (e.name !== 'AbortError') toast(`Couldn't share: ${e.message}`);
+      else $('#toast').hidden = true;
+    }
+    return;
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Picture saved to your downloads');
+}
+
+// ---------- Arrange: drag pieces on the flat-lay (saved with the look; Auto layout puts them back) ----------
+let arranging = false;
+const MOVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
+const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M7 10.5H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1"/></svg>';
+
+// target: an object with pieces and arrange (today's outfit); changes go into target.arrange.
+function bindArrange(board, target) {
+  if (!board) return;
+  let drag = null;
+  board.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.piece.movable');
+    if (!el) return;
+    e.preventDefault();
+    const slot = el.dataset.slot;
+    const { boxes } = outfitBoxes(target.pieces, target.arrange);
+    const b = boxes.find((x) => x.slot === slot);
+    if (!b) return;
+    drag = { el, slot, mode: e.target.closest('[data-rz]') ? 'resize' : 'move', x: e.clientX, y: e.clientY, box: { left: b.left, top: b.top, width: b.width, rotate: b.rotate }, rect: board.getBoundingClientRect() };
+    for (const p of $$('.piece', board)) p.classList.toggle('active', p === el);
+    el.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = ((e.clientX - drag.x) / drag.rect.width) * 100;
+    const dy = ((e.clientY - drag.y) / drag.rect.height) * 100;
+    const nb = dragBox(drag.box, dx, dy, drag.mode);
+    drag.now = nb;
+    Object.assign(drag.el.style, { left: `${nb.left}%`, top: `${nb.top}%`, width: `${nb.width}%` });
+  });
+  const end = () => {
+    if (!drag) return;
+    if (drag.now) target.arrange = cleanArrange({ ...(target.arrange || {}), [drag.slot]: drag.now });
+    drag = null;
+  };
+  board.addEventListener('pointerup', end);
+  board.addEventListener('pointercancel', end);
 }
 
 // ---------- Today: swipe ----------
@@ -857,7 +1064,7 @@ function renderLooks() {
     body.innerHTML = empty('No saved looks yet.');
     return;
   }
-  body.innerHTML = `<div class="looks">${state.outfits.map((o) => `<button type="button" class="look-card" data-look="${o.id}">${flatlay(o.pieces, { small: true })}<span class="name">${esc(o.name)}</span>${o.mood ? `<span class="meta">${esc(MOOD_TAGS.find((m) => m.id === o.mood)?.label || o.mood)}</span>` : ''}</button>`).join('')}</div>`;
+  body.innerHTML = `<div class="looks">${state.outfits.map((o) => `<button type="button" class="look-card" data-look="${o.id}">${flatlay(o.pieces, { small: true, arrange: o.arrange })}<span class="name">${esc(o.name)}</span>${o.mood ? `<span class="meta">${esc(MOOD_TAGS.find((m) => m.id === o.mood)?.label || o.mood)}</span>` : ''}</button>`).join('')}</div>`;
   hydrate(body);
 }
 
@@ -867,9 +1074,9 @@ function openLook(id) {
   const d = $('#dlg-look');
   d.dataset.id = id;
   d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">✕</button></div>
-    <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces)}</div>
+    <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces, { arrange: o.arrange })}</div>
     <p class="muted small">Saved ${prettyDate(o.createdAt)} · worn ${state.diary.filter((d) => d.outfitId === o.id).length}×</p></div>
-    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Log today</button></div>`;
+    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="icon-btn share" data-act="share-look" aria-label="Share as a picture">${SHARE_SVG}</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Log today</button></div>`;
   openSheet(d);
   hydrate(d);
 }
@@ -917,7 +1124,7 @@ function renderDay() {
     <div class="field"><span>Worn (${sel.size})</span><div class="pick-grid">${state.items.map((i) => `<button type="button" class="pick" data-day-item="${i.id}" aria-pressed="${sel.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div></div>
     <label class="field"><span>Note</span><textarea id="day-note" rows="2" placeholder="Where you went, how it felt">${esc(dayDraft.note)}</textarea></label>
   </div>
-  <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="day-clear">Clear day</button><button type="button" class="btn primary" data-act="day-save">Save</button></div>`;
+  <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="day-clear">Clear day</button>${dayDraft.itemIds.length || dayDraft.photoId ? `<button type="button" class="icon-btn share" data-act="share-day" aria-label="Share as a picture">${SHARE_SVG}</button>` : ''}<button type="button" class="btn primary" data-act="day-save">Save</button></div>`;
   hydrate(d);
 }
 
@@ -1369,7 +1576,7 @@ document.addEventListener('click', async (e) => {
     return renderToday();
   }
   if (t.dataset.shuffle) {
-    outfit = reshuffle(state, ctx(), outfit, t.dataset.shuffle);
+    outfit = { ...reshuffle(state, ctx(), outfit, t.dataset.shuffle), arrange: outfit.arrange };
     return renderToday();
   }
   if (t.dataset.lock) {
@@ -1380,9 +1587,20 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'shuffle-all') { outfit = generate(state, ctx(), { locks }); return renderToday(); }
   if (act === 'save-look') {
-    const o = M.saveOutfit(state, outfit.pieces, { mood: state.settings.mood, weather: weather?.bucket });
+    const o = M.saveOutfit(state, outfit.pieces, { mood: state.settings.mood, weather: weather?.bucket, arrange: outfit.arrange || null });
     save();
     return toast(`Saved to your lookbook as “${o.name}” ♡`);
+  }
+  if (act === 'arrange') { arranging = true; return renderToday(); }
+  if (act === 'arrange-done') { arranging = false; return renderToday(); }
+  if (act === 'arrange-reset') { if (outfit) outfit.arrange = null; return renderToday(); }
+  if (act === 'share-outfit' && outfit) return shareCard({ pieces: outfit.pieces, arrange: outfit.arrange, title: 'Today\'s outfit', sub: [weatherLine(), MOOD_TAGS.find((m) => m.id === state.settings.mood)?.label].filter(Boolean).join(' · ') });
+  if (act === 'share-look') { const o = state.outfits.find((x) => x.id === $('#dlg-look').dataset.id); if (o) return shareCard({ pieces: o.pieces, arrange: o.arrange, title: o.name, sub: MOOD_TAGS.find((m) => m.id === o.mood)?.label || '' }); return; }
+  if (act === 'share-day' && dayDraft) {
+    const note = $('#day-note')?.value.trim() || '';
+    const e = M.diaryFor(state, dayDraft.date);
+    const pieces = piecesFor(dayDraft.itemIds, dayDraft.outfitId);
+    return shareCard({ pieces, arrange: state.outfits.find((o) => o.id === dayDraft.outfitId)?.arrange, title: prettyDate(dayDraft.date), sub: note, photoId: dayDraft.photoId || e?.photoId || null });
   }
   if (act === 'swipe-yes') return swipe(true);
   if (act === 'swipe-no') return swipe(false);
@@ -1417,7 +1635,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'look-wear' || act === 'look-to-today') {
     const o = state.outfits.find((x) => x.id === $('#dlg-look').dataset.id);
     closeSheet($('#dlg-look'));
-    outfit = { pieces: { ...o.pieces }, why: '' };
+    outfit = { pieces: { ...o.pieces }, why: '', arrange: o.arrange ? JSON.parse(JSON.stringify(o.arrange)) : null };
     locks = {};
     todayMode = 'flat';
     if (act === 'look-wear') {
@@ -1616,9 +1834,11 @@ async function start() {
   if (params.get('seed')) outfit = generate(state, ctx(Number(params.get('seed'))), {});
   if (params.get('mode') === 'swipe') todayMode = 'swipe';
   if (params.get('looks') === 'diary') looksMode = 'diary';
-  show((location.hash || '#closet').slice(1));
+  show((location.hash || '#closet').slice(1), { instant: true });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind, openLog, openWish, addFromBlob };
+  window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind, openLog, openWish, addFromBlob, shareCard, storePhoto,
+    setArrange: (arr) => { ensureOutfit(); outfit.arrange = arr; arranging = true; renderToday(); },
+    icons: (kinds, colour) => kinds.map((k) => `<span style="display:inline-flex;flex-direction:column;align-items:center;width:86px;font-size:11px">${iconSVG(k, colour)}${esc(KIND_LABELS[k] || k)}</span>`).join('') };
   // Shared from another app (Android's share sheet; on iPhone, paste instead): the link becomes a wish.
   const shared = [params.get('title'), params.get('text'), params.get('url')].filter(Boolean).join(' ');
   if (shared && extractURL(shared) && !DEMO) {

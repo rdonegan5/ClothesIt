@@ -8,7 +8,7 @@ test('typed names find the right kind and type', () => {
   const cases = {
     'Pink cardigan': 'cardigan', 'white t-shirt': 'tshirt', 'Blue jeans': 'jeans', 'red floral dress': 'dress', 'lilac maxi dress': 'longdress',
     'black ankle boots': 'boots', 'strappy heels': 'heels', 'camel coat': 'coat', 'grey sweatshirt': 'hoodie', 'pleated skirt': 'skirt',
-    'tote bag': 'tote', 'gold necklace': 'necklace', 'crop top': 'tank', 'puffer jacket': 'puffer', 'mary janes': 'flats',
+    'tote bag': 'tote', 'gold necklace': 'necklace', 'crop top': 'croptop', 'puffer jacket': 'puffer', 'mary janes': 'flats',
   };
   for (const [name, kind] of Object.entries(cases)) assert.equal(guessKind(name), kind, name);
   assert.equal(guessKind('my favourite thing'), null);

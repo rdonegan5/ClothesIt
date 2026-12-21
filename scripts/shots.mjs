@@ -104,6 +104,39 @@ await shot('16-add-camera', `?demo&${W}#closet`, `(async () => { __cb.openAdd();
 await shot('17-log-today', `?demo&${W}&seed=7#closet`, `(async () => { __cb.openLog(); ${wait(1800)} })()`);
 await shot('18-wish-sheet', `?demo&${W}#wish`, `__cb.openWish(__cb.state().wishlist[0].id)`);
 
+
+// Round 4: full-height sheets, the empty closet's big +, swipe pages, arranging, share cards, new icons.
+const saveCard = async (name, js) => {
+  if (only && !only.test(name)) return;
+  await b.send('Page.navigate', { url: 'about:blank' });
+  await sleep(100);
+  await b.send('Page.navigate', { url: base + `?demo&${W}&seed=7#today` });
+  await sleep(1500);
+  const r = await b.send('Runtime.evaluate', { expression: `(async () => { window.__cbKeepCard = true; navigator.canShare = () => false; HTMLAnchorElement.prototype.click = function () {}; ${js}; for (let i = 0; i < 60 && !window.__cbLastCard; i++) await new Promise((r) => setTimeout(r, 100)); return window.__cbLastCard || ''; })()`, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) errors.push(`${name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
+  const data = String(r.result?.value || '').split(',')[1];
+  if (data) { writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64')); console.log('card', name); }
+  else errors.push(`${name}: no card`);
+};
+const mirror = `const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 800); bg.addColorStop(0, '#e9ddd2'); bg.addColorStop(1, '#cdb8a6'); g.fillStyle = bg; g.fillRect(0, 0, 600, 800);
+  g.fillStyle = '#f3ece4'; g.fillRect(60, 40, 480, 720); g.fillStyle = '#d9c7b6'; g.fillRect(60, 690, 480, 70);
+  g.fillStyle = '#7a5a4c'; g.beginPath(); g.arc(300, 190, 62, 0, 7); g.fill();
+  g.fillStyle = '#e8b9a2'; g.beginPath(); g.arc(300, 205, 50, 0, 7); g.fill();
+  g.fillStyle = '#4e6b9c'; g.fillRect(205, 265, 190, 210); g.fillStyle = '#c9384f'; g.beginPath(); g.moveTo(215, 300); g.lineTo(385, 300); g.lineTo(430, 610); g.lineTo(170, 610); g.fill();
+  g.fillStyle = '#e8b9a2'; g.fillRect(235, 610, 40, 90); g.fillRect(325, 610, 40, 90); g.fillStyle = '#7d2433'; g.fillRect(225, 690, 60, 22); g.fillRect(315, 690, 60, 22);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));`;
+await shot('19-empty-closet', `#closet`, `indexedDB.deleteDatabase('clothingbook'); localStorage.removeItem('cb-empty')`);
+await shot('20-today-page', `?demo&${W}&seed=7#today`);
+await shot('21-arrange', `?demo&${W}&seed=7#today`, `__cb.setArrange({ outer: { left: 4, top: 6, width: 40, rotate: -10 }, bag: { left: 66, top: 60, width: 30, rotate: 12 } })`);
+await shot('22-new-icons', `?demo&${W}#closet`, `document.querySelector('#closet-body').innerHTML = '<div class=\\'card\\' style=\\'padding:10px;display:flex;flex-wrap:wrap;gap:6px\\'>' + __cb.icons(['croptop','vest','jumpsuit','blazer','loafers','cap','earrings','bracelet','bow'], '#e58ea4') + __cb.icons(['croptop','vest','jumpsuit','blazer','loafers','cap','earrings','bracelet','bow'], '#2f3f63') + '</div>'`);
+await saveCard('23-card-outfit', `document.querySelector('[data-act=share-outfit]').click()`);
+await saveCard('24-card-day', `${mirror} await __cb.storePhoto('dmirror', { original: blob, thumb: blob, cutout: null, w: 600, h: 800 }); const s = __cb.state(); const o = s.outfits[0]; await __cb.shareCard({ pieces: o.pieces, arrange: o.arrange, title: 'Sunday, 20 December', sub: 'Brunch with Mia, then the market', photoId: 'dmirror' })`);
+for (const st of ['now', 'soft', 'glass', 'stitch']) {
+  await shot(`btn-${st}-today`, `?demo&${W}&seed=7&btn=${st}#today`, `sessionStorage.removeItem('cb-btn')`);
+  await shot(`btn-${st}-closet`, `?demo&${W}&btn=${st}#closet`, `sessionStorage.removeItem('cb-btn')`);
+}
+
 // PC width (1440×900): sidebar, closet in the middle, Today docked on the right.
 await b.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false });
 await b.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0' });
@@ -113,7 +146,9 @@ await shot('pc-2-outfits', `?demo&${W}&seed=7#outfits`);
 await shot('pc-3-calendar', `?demo&${W}&seed=7#calendar`);
 await shot('pc-4-wishlist', `?demo&${W}&seed=7#wish`);
 await shot('pc-5-log', `?demo&${W}&seed=7#closet`, `(async () => { __cb.openLog(); ${wait(1800)} })()`);
-await shot('pc-6-empty', `#closet`, `indexedDB.deleteDatabase('clothingbook')`);
+await shot('pc-6-empty', `#closet`, `indexedDB.deleteDatabase('clothingbook'); localStorage.removeItem('cb-empty')`);
+await shot('pc-7-arrange', `?demo&${W}&seed=7#closet`, `__cb.setArrange({ outer: { left: 4, top: 6, width: 40, rotate: -10 } })`);
+for (const st of ['soft', 'glass', 'stitch']) await shot(`pc-btn-${st}`, `?demo&${W}&seed=7&btn=${st}#closet`, `sessionStorage.removeItem('cb-btn')`);
 
 await b.close();
 if (server) server.kill();
