@@ -1,0 +1,95 @@
+// What a piece of clothing can be: types (the outfit slots), kinds (which icon), and the ready-made tags.
+// Pure data and small helpers, no browser APIs, so it is tested with node --test.
+
+export const TYPES = [
+  { id: 'top', label: 'Tops', one: 'Top', kinds: ['tshirt', 'blouse', 'tank', 'sweater', 'hoodie', 'cardigan'] },
+  { id: 'bottom', label: 'Bottoms', one: 'Bottom', kinds: ['jeans', 'trousers', 'skirt', 'shorts', 'leggings'] },
+  { id: 'dress', label: 'Dresses', one: 'Dress', kinds: ['dress', 'longdress'] },
+  { id: 'shoes', label: 'Shoes', one: 'Shoes', kinds: ['sneakers', 'heels', 'boots', 'flats', 'sandals'] },
+  { id: 'outerwear', label: 'Outerwear', one: 'Outerwear', kinds: ['coat', 'jacket', 'puffer'] },
+  { id: 'bag', label: 'Bags', one: 'Bag', kinds: ['handbag', 'tote', 'backpack'] },
+  { id: 'accessory', label: 'Accessories', one: 'Accessory', kinds: ['hat', 'beanie', 'scarf', 'necklace', 'belt', 'sunglasses'] },
+];
+
+export const TYPE_IDS = TYPES.map((t) => t.id);
+
+export const KIND_LABELS = {
+  tshirt: 'T-shirt', blouse: 'Blouse', tank: 'Tank top', sweater: 'Sweater', hoodie: 'Hoodie', cardigan: 'Cardigan',
+  jeans: 'Jeans', trousers: 'Trousers', skirt: 'Skirt', shorts: 'Shorts', leggings: 'Leggings',
+  dress: 'Dress', longdress: 'Maxi dress',
+  sneakers: 'Sneakers', heels: 'Heels', boots: 'Boots', flats: 'Flats', sandals: 'Sandals',
+  coat: 'Coat', jacket: 'Jacket', puffer: 'Puffer',
+  handbag: 'Handbag', tote: 'Tote', backpack: 'Backpack',
+  hat: 'Sun hat', beanie: 'Beanie', scarf: 'Scarf', necklace: 'Jewellery', belt: 'Belt', sunglasses: 'Sunglasses',
+};
+
+export function typeOf(kind) {
+  return TYPES.find((t) => t.kinds.includes(kind))?.id || null;
+}
+
+export function defaultKind(type) {
+  return TYPES.find((t) => t.id === type)?.kinds[0] || 'tshirt';
+}
+
+// Weather / season chips. An item with none of them counts as "any weather".
+export const WEATHER_TAGS = [
+  { id: 'summer', label: 'Summer', emoji: '☀️' },
+  { id: 'spring', label: 'Spring', emoji: '🌷' },
+  { id: 'autumn', label: 'Autumn', emoji: '🍂' },
+  { id: 'winter', label: 'Winter', emoji: '❄️' },
+  { id: 'rainy', label: 'Rainy', emoji: '☔' },
+];
+
+// Mood / style / occasion chips (also the picker on the Today screen).
+export const MOOD_TAGS = [
+  { id: 'casual', label: 'Casual', emoji: '🌼' },
+  { id: 'cozy', label: 'Cozy', emoji: '🧸' },
+  { id: 'cute', label: 'Cute', emoji: '🎀' },
+  { id: 'chic', label: 'Chic', emoji: '🥂' },
+  { id: 'sporty', label: 'Sporty', emoji: '👟' },
+  { id: 'work', label: 'Work', emoji: '💼' },
+  { id: 'date', label: 'Date night', emoji: '💌' },
+  { id: 'party', label: 'Party', emoji: '✨' },
+  { id: 'lounge', label: 'Lounge', emoji: '☁️' },
+];
+
+// Words in a typed name → kind. Longer phrases first, so "t-shirt dress" is a dress.
+const KIND_WORDS = [
+  ['maxi dress', 'longdress'], ['maxi', 'longdress'], ['gown', 'longdress'], ['sundress', 'dress'], ['dress', 'dress'], ['jumpsuit', 'dress'], ['romper', 'dress'],
+  ['t-shirt', 'tshirt'], ['tshirt', 'tshirt'], ['tee', 'tshirt'], ['crop top', 'tank'], ['camisole', 'tank'], ['cami', 'tank'], ['tank', 'tank'],
+  ['blouse', 'blouse'], ['shirt', 'blouse'], ['button', 'blouse'], ['top', 'tshirt'], ['bodysuit', 'tank'],
+  ['sweatshirt', 'hoodie'], ['hoodie', 'hoodie'], ['cardigan', 'cardigan'], ['cardi', 'cardigan'], ['sweater', 'sweater'], ['jumper', 'sweater'], ['knit', 'sweater'], ['pullover', 'sweater'], ['turtleneck', 'sweater'],
+  ['jeans', 'jeans'], ['denim', 'jeans'], ['trousers', 'trousers'], ['pants', 'trousers'], ['slacks', 'trousers'], ['joggers', 'trousers'], ['sweatpants', 'trousers'],
+  ['skirt', 'skirt'], ['shorts', 'shorts'], ['leggings', 'leggings'], ['tights', 'leggings'],
+  ['sneakers', 'sneakers'], ['trainers', 'sneakers'], ['runners', 'sneakers'], ['heels', 'heels'], ['pumps', 'heels'], ['stilettos', 'heels'], ['wedges', 'heels'],
+  ['boots', 'boots'], ['booties', 'boots'], ['boot', 'boots'], ['uggs', 'boots'], ['flats', 'flats'], ['loafers', 'flats'], ['mary janes', 'flats'], ['ballet', 'flats'],
+  ['sandals', 'sandals'], ['slides', 'sandals'], ['flip flops', 'sandals'],
+  ['puffer', 'puffer'], ['parka', 'puffer'], ['down jacket', 'puffer'], ['coat', 'coat'], ['trench', 'coat'], ['raincoat', 'coat'],
+  ['jacket', 'jacket'], ['blazer', 'jacket'], ['bomber', 'jacket'], ['vest', 'jacket'],
+  ['backpack', 'backpack'], ['tote', 'tote'], ['purse', 'handbag'], ['handbag', 'handbag'], ['clutch', 'handbag'], ['bag', 'handbag'],
+  ['beanie', 'beanie'], ['hat', 'hat'], ['cap', 'beanie'], ['scarf', 'scarf'], ['necklace', 'necklace'], ['earrings', 'necklace'], ['bracelet', 'necklace'], ['jewelry', 'necklace'], ['jewellery', 'necklace'],
+  ['belt', 'belt'], ['sunglasses', 'sunglasses'], ['shades', 'sunglasses'],
+];
+
+// Guess the kind (and so the type) from a typed name. Returns null if nothing matches.
+export function guessKind(name) {
+  const text = ` ${String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ')} `;
+  for (const [word, kind] of KIND_WORDS) {
+    const re = new RegExp(`[ \\-]${word.replace('-', '\\-')}s?(?=[ \\-])`);
+    if (re.test(text)) return kind;
+  }
+  return null;
+}
+
+// Weather tags a kind usually suits, offered as a starting point when an item is added by name.
+export function suggestedWeather(kind) {
+  switch (kind) {
+    case 'tank': case 'shorts': case 'sandals': case 'hat': case 'sunglasses': return ['summer'];
+    case 'sweater': case 'hoodie': case 'cardigan': return ['autumn', 'winter'];
+    case 'puffer': case 'beanie': case 'scarf': return ['winter'];
+    case 'coat': return ['autumn', 'winter', 'rainy'];
+    case 'boots': return ['autumn', 'winter', 'rainy'];
+    case 'jacket': return ['spring', 'autumn'];
+    default: return [];
+  }
+}

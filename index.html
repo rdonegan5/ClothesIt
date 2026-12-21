@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8efe5" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ClothingBook" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>ClothingBook: your cozy closet and outfit maker</title>
+    <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
+    <link rel="stylesheet" href="style.css?v=202612212034" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="favicon.svg?v=202612212034" type="image/svg+xml" />
+  </head>
+  <body data-view="closet">
+    <div class="corner tl" aria-hidden="true"></div>
+    <div class="corner tr" aria-hidden="true"></div>
+
+    <main>
+      <section id="view-closet" class="view" aria-label="Closet">
+        <header class="top">
+          <h1><span class="sprig" aria-hidden="true"></span>My closet</h1>
+          <button type="button" class="icon-btn" data-act="settings" aria-label="Settings and backup">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v2.4M12 18.8v2.4M4.5 4.5l1.7 1.7M17.8 17.8l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.5 19.5l1.7-1.7M17.8 6.2l1.7-1.7" /></svg>
+          </button>
+        </header>
+        <div id="closet-body" class="body"></div>
+        <button type="button" class="fab" data-act="add" aria-label="Add clothes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </section>
+
+      <section id="view-today" class="view" aria-label="Today's outfit" hidden>
+        <header class="top">
+          <h1><span class="sprig" aria-hidden="true"></span>Today</h1>
+          <div id="today-mode" class="seg" role="group" aria-label="Show as">
+            <button type="button" data-mode="flat" aria-pressed="true">Flat-lay</button>
+            <button type="button" data-mode="swipe" aria-pressed="false">Swipe</button>
+          </div>
+        </header>
+        <div id="today-body" class="body"></div>
+      </section>
+
+      <section id="view-looks" class="view" aria-label="Lookbook and diary" hidden>
+        <header class="top">
+          <h1><span class="sprig" aria-hidden="true"></span>Looks</h1>
+          <div id="looks-mode" class="seg" role="group" aria-label="Section">
+            <button type="button" data-mode="book" aria-pressed="true">Lookbook</button>
+            <button type="button" data-mode="diary" aria-pressed="false">Diary</button>
+          </div>
+        </header>
+        <div id="looks-body" class="body"></div>
+      </section>
+
+      <section id="view-wish" class="view" aria-label="Wishlist" hidden>
+        <header class="top">
+          <h1><span class="sprig" aria-hidden="true"></span>Wishlist</h1>
+        </header>
+        <div id="wish-body" class="body"></div>
+      </section>
+    </main>
+
+    <nav class="tabs" aria-label="Screens">
+      <button type="button" data-view="closet" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.7-.8 1.2v.6M12 8.6l-8.2 6.3c-.8.6-.4 1.9.6 1.9h15.2c1 0 1.4-1.3.6-1.9Z" /></svg>
+        <span>Closet</span>
+      </button>
+      <button type="button" data-view="today">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9l5.2-.7Z" /></svg>
+        <span>Today</span>
+      </button>
+      <button type="button" data-view="looks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 3.5v17M11 8.5h5.5M11 12h4" /></svg>
+        <span>Looks</span>
+      </button>
+      <button type="button" data-view="wish">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" /></svg>
+        <span>Wishlist</span>
+      </button>
+    </nav>
+
+    <dialog id="dlg-add" class="sheet" aria-label="Add clothes"></dialog>
+    <dialog id="dlg-item" class="sheet tall" aria-label="Clothing item"></dialog>
+    <dialog id="dlg-crop" class="sheet tall" aria-label="Crop photo"></dialog>
+    <dialog id="dlg-look" class="sheet tall" aria-label="Saved look"></dialog>
+    <dialog id="dlg-day" class="sheet tall" aria-label="Diary day"></dialog>
+    <dialog id="dlg-place" class="sheet" aria-label="Weather place"></dialog>
+    <dialog id="dlg-settings" class="sheet tall" aria-label="Settings and backup"></dialog>
+
+    <input id="file-photo" type="file" accept="image/*" hidden />
+    <input id="file-backup" type="file" accept="application/json,.json" hidden />
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="src/app.js?v=202612212034"></script>
+  </body>
+</html>

@@ -1,0 +1,156 @@
+// Soft hand-drawn line icons for clothes without a photo, tinted to the item's colour.
+// Each icon is an outline (filled with the colour, printed a little off-register like a riso print)
+// plus detail lines. A gentle wobble filter makes the lines look drawn by hand.
+import { mix, luminance, paletteById } from './colour.js?v=202612212034';
+
+// 64×64 drawings. `o` is the outline, `d` the details, `dots` small buttons [x, y].
+const SHAPES = {
+  tshirt: {
+    o: 'M22 10 Q14 12 7 21 Q9 27 13 30 L18 26.5 Q17 41 18.5 55 Q32 57.5 45.5 55 Q47 41 46 26.5 L51 30 Q55 27 57 21 Q50 12 42 10 Q38 16.5 32 16.5 Q26 16.5 22 10 Z',
+    d: 'M24 11 Q32 19 40 11 M18 26.5 Q16.5 23 14.5 20.5 M46 26.5 Q47.5 23 49.5 20.5',
+  },
+  blouse: {
+    o: 'M23 9 Q15 11 12.5 14 Q9 24 7.5 34 L13 36 Q16 28 18 23 Q17 40 18.5 55.5 Q32 58 45.5 55.5 Q47 40 46 23 Q48 28 51 36 L56.5 34 Q55 24 51.5 14 Q49 11 41 9 L32 19 Z',
+    d: 'M23 9 L27.5 21 L32 19 L36.5 21 L41 9 M32 19 L32 55',
+    dots: [[34.5, 28], [34.5, 36], [34.5, 44]],
+  },
+  tank: {
+    o: 'M24 7 Q25 19 18.5 24 Q17.5 40 18.5 55.5 Q32 58 45.5 55.5 Q46.5 40 45.5 24 Q39 19 40 7 L37 7 Q35 17 32 17 Q29 17 27 7 Z',
+    d: 'M20 47 Q32 49.5 44 47',
+  },
+  sweater: {
+    o: 'M22 10 Q14 12 11.5 15 Q7 30 8.5 50 L15 51 Q16.5 37 18 27 Q17.5 41 18.5 54 Q32 56 45.5 54 Q46.5 41 46 27 Q47.5 37 49 51 L55.5 50 Q57 30 52.5 15 Q50 12 42 10 Q37 15 32 15 Q27 15 22 10 Z',
+    d: 'M23.5 11 Q32 18 40.5 11 M18.5 49.5 Q32 51.5 45.5 49.5 M9 46 L15.2 46.6 M55 46 L48.8 46.6 M24 30 Q26 32 24 34 M32 30 Q34 32 32 34 M40 30 Q42 32 40 34',
+  },
+  hoodie: {
+    o: 'M22 11 Q14 13 11.5 16 Q7 31 8.5 50 L15 51 Q16.5 38 18 28 Q17.5 42 18.5 55 Q32 57 45.5 55 Q46.5 42 46 28 Q47.5 38 49 51 L55.5 50 Q57 31 52.5 16 Q50 13 42 11 Q41 3 32 3 Q23 3 22 11 Z',
+    d: 'M22 11 Q25 19 32 19 Q39 19 42 11 M29 19 L28.5 26 M35 19 L35.5 26 M23 41 L41 41 L43 49 L21 49 Z',
+  },
+  cardigan: {
+    o: 'M22 10 Q14 12 11.5 15 Q7 30 8.5 50 L15 51 Q16.5 37 18 27 Q17.5 41 18.5 54 Q32 56 45.5 54 Q46.5 41 46 27 Q47.5 37 49 51 L55.5 50 Q57 30 52.5 15 Q50 12 42 10 L32 30 Z',
+    d: 'M32 30 L32 54.5 M18.5 49.5 L45.5 49.5',
+    dots: [[34.5, 35], [34.5, 42]],
+  },
+  jeans: {
+    o: 'M18.5 8 L45.5 8 Q47.5 32 48.5 57.5 L36.5 58 Q35 40 32 25 Q29 40 27.5 58 L15.5 57.5 Q16.5 32 18.5 8 Z',
+    d: 'M18.3 13.5 L45.7 13.5 M20 13.5 Q21.5 20 27 20 M44 13.5 Q42.5 20 37 20 M32 13.5 L32 25',
+  },
+  trousers: {
+    o: 'M19 8 L45 8 Q48 32 50.5 57.5 L38 58 Q35.5 40 32 24 Q28.5 40 26 58 L13.5 57.5 Q16 32 19 8 Z',
+    d: 'M18.8 13.5 L45.2 13.5 M26 13.5 L27.5 40 M38 13.5 L36.5 40',
+  },
+  leggings: {
+    o: 'M20 8 L44 8 Q45 32 42 57.5 L35 57.5 Q34 38 32 24 Q30 38 29 57.5 L22 57.5 Q19 32 20 8 Z',
+    d: 'M19.8 13 L44.2 13',
+  },
+  skirt: {
+    o: 'M22 10 L42 10 Q48 30 54.5 49.5 Q32 56 9.5 49.5 Q16 30 22 10 Z',
+    d: 'M21.3 16 L42.7 16 M27.5 16 Q25 34 22.5 52.5 M36.5 16 Q39 34 41.5 52.5 M32 16 L32 54',
+  },
+  shorts: {
+    o: 'M17 12 L47 12 Q49 27 51 42.5 L36.5 44.5 Q35 34 32 27 Q29 34 27.5 44.5 L13 42.5 Q15 27 17 12 Z',
+    d: 'M16.6 18 L47.4 18 M32 18 L32 27 M19 18 Q20.5 23 25 23 M45 18 Q43.5 23 39 23',
+  },
+  dress: {
+    o: 'M25 5.5 Q25.5 11 26 14 Q20.5 20 23 28 Q17 42 11.5 55.5 Q32 61 52.5 55.5 Q47 42 41 28 Q43.5 20 38 14 Q38.5 11 39 5.5 L36.5 5.5 Q34.5 12 32 12 Q29.5 12 27.5 5.5 Z',
+    d: 'M23 28 Q32 31.5 41 28 M28 31 Q25 44 21 57.5 M36 31 Q39 44 43 57.5',
+  },
+  longdress: {
+    o: 'M26 4 Q26.5 9 27 12 Q22 18 24 25 Q19 42 16 60 Q32 63 48 60 Q45 42 40 25 Q42 18 37 12 Q37.5 9 38 4 L35.5 4 Q34 10 32 10 Q30 10 28.5 4 Z',
+    d: 'M24 25 Q32 28 40 25 M29 28 Q27 44 25 61 M35 28 Q37 44 39 61',
+  },
+  sneakers: {
+    o: 'M7.5 41 Q7.5 31 13.5 28.5 L24 26 Q28.5 32.5 36.5 32.5 L45 34 Q56.5 36 57 44 L57 48.5 L7.5 48.5 Z',
+    d: 'M7.6 44 L56.9 44 M22 29.5 L26 34 M26.5 28 L30.5 33 M14 34 Q12 38 14 41',
+  },
+  heels: {
+    o: 'M7 49 Q9 40 20 37.5 Q28.5 36.5 35 42 L49 30.5 Q54.5 28 56.5 33.5 L54.5 38.5 L52.5 55 L50 55 L50.5 41.5 L38.5 50.5 L9 50.5 Z',
+    d: 'M20 37.5 Q15 42 15.5 50',
+  },
+  boots: {
+    o: 'M21.5 6 L38.5 6 Q38.5 22 38.5 35.5 Q50.5 37.5 54.5 44.5 L54.5 52.5 L18 52.5 Q18.5 45 18 40 Q20 23 21.5 6 Z',
+    d: 'M18.2 48 L54.4 48 M21 11 L38.5 11 M38.5 35.5 Q36 40 30 41',
+  },
+  flats: {
+    o: 'M7.5 45 Q9.5 35 21 34.5 L40 36 Q54 36 56.5 44.5 L54.5 48.5 L10 48.5 Q7.5 48 7.5 45 Z',
+    d: 'M21 34.5 Q26 40 34 36.5 M25 36.5 Q23.5 33 26.5 33 Q28 35 25 36.5 Q27.5 39 25.5 40.5',
+  },
+  sandals: {
+    o: 'M7.5 48 Q8 43.5 14 43.5 L53.5 43.5 Q58.5 45 56.5 50.5 L10 50.5 Q7.5 50 7.5 48 Z',
+    d: 'M17 43.5 Q21.5 31 30.5 43.5 M35 43.5 Q42 32.5 49 43.5 M23 37.5 L42 38.5',
+  },
+  coat: {
+    o: 'M24 6 Q15 8 13.5 10.5 Q9.5 27 8 44 L15 45 Q16.5 33 18 24 Q17.5 41 18 58 L46 58 Q46.5 41 46 24 Q47.5 33 49 45 L56 44 Q54.5 27 50.5 10.5 Q49 8 40 6 L32 18 Z',
+    d: 'M24 6 L28 22 L32 18 L36 22 L40 6 M32 18 L32 58 M18 36 L46 36',
+    dots: [[35, 28], [35, 44], [35, 51]],
+  },
+  jacket: {
+    o: 'M24 8 Q15 10 13.5 12.5 Q9.5 28 8.5 44 L15 45 Q16.5 33 18 25 Q17.5 37 18 49 L46 49 Q46.5 37 46 25 Q47.5 33 49 45 L55.5 44 Q54.5 28 50.5 12.5 Q49 10 40 8 L32 20 Z',
+    d: 'M24 8 L28 24 L32 20 L36 24 L40 8 M32 20 L32 49 M20.5 40 L27 40 M37 40 L43.5 40',
+  },
+  puffer: {
+    o: 'M22 9 Q13 11 11 15 Q6.5 30 8 48 L15 49 Q16.5 37 18 28 Q17 41 18 54 Q32 56.5 46 54 Q47 41 46 28 Q47.5 37 49 49 L56 48 Q57.5 30 53 15 Q51 11 42 9 Q37 13 32 13 Q27 13 22 9 Z',
+    d: 'M18.5 22 Q32 24.5 45.5 22 M18.2 31 Q32 33.5 45.8 31 M18 40 Q32 42.5 46 40 M18 48.5 Q32 51 46 48.5 M32 13 L32 55.5',
+  },
+  handbag: {
+    o: 'M12 27 L52 27 Q50.5 42 48 56 L16 56 Q13.5 42 12 27 Z',
+    d: 'M21.5 27 Q21 12.5 32 12.5 Q43 12.5 42.5 27 M12.6 33 L51.4 33 M29 33 L29 38 L35 38 L35 33',
+  },
+  tote: {
+    o: 'M14 25 L50 25 Q49.5 42 48 58 L16 58 Q14.5 42 14 25 Z',
+    d: 'M21 25 Q20 9 26 9 Q30 9 29.5 25 M34.5 25 Q34 9 38 9 Q44 9 43 25 M20 47 Q32 50 44 47',
+  },
+  backpack: {
+    o: 'M16 20 Q16 10 32 10 Q48 10 48 20 L48.5 56 Q32 58 15.5 56 Z',
+    d: 'M27.5 10.5 Q27 4.5 32 4.5 Q37 4.5 36.5 10.5 M21.5 36 L42.5 36 L42 52 L22 52 Z M21.5 42 L42.4 42',
+  },
+  hat: {
+    o: 'M5.5 40 Q14 32 21 33 Q21 20 32 19.5 Q43 20 43 33 Q50 32 58.5 40 Q48 48 32 48 Q16 48 5.5 40 Z',
+    d: 'M21 33 Q32 38 43 33 M21.5 29 Q32 33 42.5 29',
+  },
+  beanie: {
+    o: 'M13.5 44 Q12.5 18 32 17 Q51.5 18 50.5 44 L52 52 L12 52 Z',
+    d: 'M13.4 44.5 L50.6 44.5 M19 44.5 L18.5 52 M25 44.5 L25 52 M32 44.5 L32 52 M39 44.5 L39 52 M45 44.5 L45.5 52 M28 11.5 Q32 6 36 11.5 Q37 16 32 16.5 Q27 16 28 11.5',
+  },
+  scarf: {
+    o: 'M17 9 Q32 17 47 9 L47.5 21 Q41.5 24.5 40 25 L45.5 54.5 L34 55.5 L30 25.5 Q22 24 16.5 21 Z',
+    d: 'M17 15 Q32 23 47.2 15 M35 55.5 L34.5 59.5 M39 55.2 L39.2 59.3 M43 54.8 L43.8 58.8',
+  },
+  necklace: {
+    o: 'M32 38.5 Q37.5 38.5 37.5 44.5 Q37.5 51 32 55 Q26.5 51 26.5 44.5 Q26.5 38.5 32 38.5 Z',
+    d: 'M14.5 9 Q16 33 32 38.5 Q48 33 49.5 9 M19 9 Q21 28 32 32.5 Q43 28 45 9',
+  },
+  belt: {
+    o: 'M4 27 L60 27 L60 37 L4 37 Z',
+    d: 'M20.5 24 L33.5 24 L33.5 40 L20.5 40 Z M24 32 L34 32 M42 32 L42.1 32 M48 32 L48.1 32 M54 32 L54.1 32',
+  },
+  sunglasses: {
+    o: 'M7.5 27 L28 27 Q28.5 42 18 42 Q7.5 42 7.5 27 Z M36 27 L56.5 27 Q56.5 42 46 42 Q35.5 42 36 27 Z',
+    d: 'M28 29.5 Q32 26 36 29.5 M7.5 27 L4 25 M56.5 27 L60 25 M11 31 Q13 29.5 15 31',
+  },
+};
+
+export const ICON_KINDS = Object.keys(SHAPES);
+
+// Colours for an icon: the fill is the item colour; the line a deep warm shade of it, so pale
+// clothes still read on the paper and dark clothes get light detail lines.
+export function iconColours(hex) {
+  const fill = hex || '#f0a3b6';
+  const lum = luminance(fill);
+  const line = lum < 0.28 ? mix(fill, '#120c0e', 0.55) : mix(fill, '#4b2b2f', 0.62);
+  const detail = lum < 0.28 ? mix(fill, '#ffffff', 0.55) : line;
+  return { fill, line, detail };
+}
+
+export function iconSVG(kind, colour, { size = 64, title = '' } = {}) {
+  const s = SHAPES[kind] || SHAPES.tshirt;
+  const hex = colour?.startsWith?.('#') ? colour : paletteById(colour)?.hex || colour;
+  const { fill, line, detail } = iconColours(hex);
+  const dots = (s.dots || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${detail}" stroke="none"/>`).join('');
+  return `<svg class="cb-icon" viewBox="0 0 64 64" width="${size}" height="${size}" role="img" aria-label="${title}">` +
+    `<defs><filter id="cb-wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>` +
+    `<g filter="url(#cb-wobble)" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="${s.o}" fill="${fill}" stroke="none" transform="translate(1.6 1.9)" opacity=".92"/>` +
+    `<path d="${s.o}" fill="none" stroke="${line}" stroke-width="2.3"/>` +
+    `<path d="${s.d}" fill="none" stroke="${detail}" stroke-width="1.7" opacity=".9"/>${dots}</g></svg>`;
+}
