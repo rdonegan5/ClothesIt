@@ -1,25 +1,25 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220238';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220238';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220238';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220238';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220238';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220238';
-import * as M from './model.js?v=202612220238';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220238';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220238';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220238';
-import { findGaps } from './gaps.js?v=202612220238';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220238';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220238';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220238';
-import { createSwipe } from './swipe.js?v=202612220238';
-import * as F from './filter.js?v=202612220238';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220238';
-import { drawCard, cardFileName } from './share.js?v=202612220238';
-import { demoState } from './demo.js?v=202612220238';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220238';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220238';
+import * as db from './db.js?v=202612220250';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220250';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220250';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220250';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220250';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220250';
+import * as M from './model.js?v=202612220250';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220250';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220250';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220250';
+import { findGaps } from './gaps.js?v=202612220250';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220250';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220250';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220250';
+import { createSwipe } from './swipe.js?v=202612220250';
+import * as F from './filter.js?v=202612220250';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220250';
+import { drawCard, cardFileName } from './share.js?v=202612220250';
+import { demoState } from './demo.js?v=202612220250';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220250';
+import { extractURL, siteName, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220250';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1444,8 +1444,12 @@ const shortTitle = (t) => t.split(/\s[|·–—-]\s/)[0].replace(/\s+/g, ' ').tr
 
 function wishPic(w) {
   if (w.photoId) return `<img data-photo="${esc(w.photoId)}" alt="" draggable="false" />`;
-  if (w.preview?.image) return `<img src="${esc(w.preview.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`;
-  return iconSVG(w.kind, w.colour, { size: 52, pattern: w.pattern, colour2: w.colour2 });
+  const asin = w.link && isAmazon(w.link) ? w.preview?.asin || amazonASIN(w.link) : null;
+  const src = w.preview?.image || (asin ? amazonImage(asin) : null);
+  const drawing = iconSVG(w.kind, w.colour, { size: 52, pattern: w.pattern, colour2: w.colour2 });
+  // The drawing sits underneath: if the shop's picture is missing (or a 1-pixel blank), it shows instead.
+  if (src) return `<span class="pic-stack">${drawing}<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" onload="if(this.naturalWidth<20)this.remove()" /></span>`;
+  return drawing;
 }
 
 function wishCard(w) {
@@ -1488,12 +1492,21 @@ async function addWishFromText(text) {
     renderWish();
     return w;
   }
-  const words = raw.replace(url, '').replace(/\s+/g, ' ').trim();
-  const w = M.addWish(state, { name: words || `From ${siteName(url) || 'a shop'}`, link: url });
-  if (!words) w.nameAuto = true;
+  const words = cleanShareText(raw);
+  const w = M.addWish(state, { name: words || amazonName(url) || `From ${siteName(url) || 'a shop'}`, link: url });
+  if (!words) w.nameAuto = true; // a real title from the preview replaces it
+  // Amazon: the product code in the link gives the picture straight away, even if the preview can't.
+  if (!w.preview) {
+    const a = amazonPreview(url);
+    if (a) {
+      w.preview = a;
+      const k = guessKind(w.name);
+      if (k) Object.assign(w, { kind: k, type: typeOf(k) });
+    }
+  }
   save();
   show('wish');
-  if (!w.preview) {
+  if (!w.preview?.fetchedAt) {
     await fetchPreview(w);
     renderWish();
   }

@@ -88,3 +88,49 @@ test('new kinds: jumpsuit, vest, crop top, blazer, loafers, cap, earrings, brace
   const cap = L.find((b) => b.slot === 'accessory'), top = L.find((b) => b.slot === 'top');
   assert.ok(cap.top < top.top);
 });
+
+// ---------- Amazon links ----------
+import { isAmazon, amazonASIN, amazonName, amazonImage, amazonPreview, cleanShareText, cleanShopTitle, junkTitle, parsePreview as parseLinkPreview } from '../src/links.js';
+
+test('Amazon: the product code and name come from the link itself', () => {
+  const long = 'https://www.amazon.com/Hanes-EcoSmart-Fleece-Sweatpant/dp/B00JUM3VOQ/ref=sr_1_3?keywords=joggers&th=1';
+  assert.equal(isAmazon(long), true);
+  assert.equal(isAmazon('https://a.co/d/0abcDEF'), true);
+  assert.equal(isAmazon('https://amzn.to/3xYz'), true);
+  assert.equal(isAmazon('https://www.amazon.co.uk/dp/B07XYZ1234'), true);
+  assert.equal(isAmazon('https://notamazon.com/dp/B07XYZ1234'), false);
+  assert.equal(amazonASIN(long), 'B00JUM3VOQ');
+  assert.equal(amazonASIN('https://www.amazon.co.uk/gp/product/b07xyz1234?psc=1'), 'B07XYZ1234');
+  assert.equal(amazonASIN('https://www.amazon.com/gp/aw/d/B07XYZ1234/'), 'B07XYZ1234');
+  assert.equal(amazonASIN('https://a.co/d/0abcDEF'), null);
+  assert.equal(amazonName(long), 'Hanes EcoSmart Fleece Sweatpant');
+  assert.equal(amazonName('https://www.amazon.com/dp/B07XYZ1234'), '');
+  assert.equal(amazonImage('B00JUM3VOQ'), 'https://m.media-amazon.com/images/P/B00JUM3VOQ.01._SCLZZZZZZZ_SX500_.jpg');
+  const p = amazonPreview(long);
+  assert.equal(p.title, 'Hanes EcoSmart Fleece Sweatpant');
+  assert.equal(p.image, amazonImage('B00JUM3VOQ'));
+  assert.equal(p.fetchedAt, 0, 'still asks the preview service later, for the price');
+  assert.equal(amazonPreview('https://a.co/d/0abcDEF'), null);
+  assert.equal(amazonPreview('https://www.zara.com/x.html'), null);
+});
+
+test('Amazon: share text and robot-check previews are cleaned up', () => {
+  assert.equal(cleanShareText("Check out this deal on Amazon: Hanes Women's Joggers https://a.co/d/x"), "Hanes Women's Joggers");
+  assert.equal(cleanShareText('I found this on Amazon: Grey sweatpants https://a.co/d/x'), 'Grey sweatpants');
+  assert.equal(cleanShareText('Cute top https://shop.com/x'), 'Cute top');
+  assert.equal(cleanShareText('https://a.co/d/x'), '');
+  assert.equal(cleanShopTitle("Amazon.com: Hanes Women's Joggers : Clothing, Shoes & Jewelry"), "Hanes Women's Joggers");
+  assert.ok(junkTitle('Amazon.com') && junkTitle('Robot Check') && junkTitle('') && !junkTitle('Pink cardigan'));
+  // The robot page (title "Amazon.com", the logo) for a short link that the service followed to the product.
+  const robot = { status: 'success', data: { title: 'Amazon.com', url: 'https://www.amazon.com/Soft-Joggers/dp/B0ABCDEF12', image: { url: 'https://m.media-amazon.com/images/G/01/gno/sprites/nav-sprite-global.png' }, logo: { url: 'https://www.amazon.com/favicon.ico' } } };
+  const p = parseLinkPreview(robot, 'https://a.co/d/xyz', 5);
+  assert.equal(p.title, 'Soft Joggers');
+  assert.equal(p.image, amazonImage('B0ABCDEF12'));
+  assert.equal(p.site, 'Amazon');
+  // A real product page still wins.
+  const good = parseLinkPreview({ status: 'success', data: { title: 'Amazon.com: Pink Knit Cardigan : Clothing, Shoes & Jewelry', image: { url: 'https://m.media-amazon.com/images/I/71abc.jpg' } } }, 'https://www.amazon.com/dp/B0ABCDEF12', 5);
+  assert.equal(good.title, 'Pink Knit Cardigan');
+  assert.equal(good.image, 'https://m.media-amazon.com/images/I/71abc.jpg');
+  // Another shop's error page gives nothing (keep what we had).
+  assert.equal(parseLinkPreview({ status: 'success', data: { title: 'Access Denied' } }, 'https://shop.com/x', 5), null);
+});

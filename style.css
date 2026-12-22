@@ -662,3 +662,17 @@ html[data-btn='stitch'] .slot-ctl button { box-shadow: none; border-width: 1px; 
   .side-filter .f-sw .sw i { width: 28px; height: 28px; }
   .side-filter .f-group { margin-bottom: 14px; }
 }
+
+/* PC: the docked Today panel gets its own vine down its left edge and a corner spray, like the sidebar,
+   and its sideways rows wrap instead of running off the right side. */
+@media (min-width: 1080px) {
+  body::after { content: ''; position: fixed; top: 0; bottom: 0; right: 402px; width: 60px; background: var(--vine) repeat-y center 120px / 60px 240px; transform: scaleX(-1); pointer-events: none; opacity: 0.9; z-index: 3; }
+  .corner.tr { display: block; right: -6px; top: -8px; width: 104px; height: 104px; z-index: 3; }
+  #view-today .chips.scroll, #view-today .slot-strip { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+  #view-today .chips.scroll .chip { padding: 5px 10px; font-size: 13.5px; }
+  #view-today .top { padding-right: 70px; }
+}
+/* A shop picture over the drawing (the drawing shows if the picture never loads). */
+.pic-stack { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.pic-stack svg { width: 82%; height: 82%; }
+.pic-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }

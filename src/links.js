@@ -25,6 +25,7 @@ export function extractURL(text) {
 // "www.depop.com" → "Depop"; known shops get their usual name.
 const SHOPS = { amazon: 'Amazon', depop: 'Depop', etsy: 'Etsy', ebay: 'eBay', vinted: 'Vinted', poshmark: 'Poshmark', asos: 'ASOS', zara: 'Zara', hm: 'H&M', shein: 'SHEIN', uniqlo: 'Uniqlo', urbanoutfitters: 'Urban Outfitters', nordstrom: 'Nordstrom', target: 'Target', walmart: 'Walmart' };
 export function siteName(url) {
+  if (isAmazon(url)) return 'Amazon'; // amzn.to, a.co too
   try {
     const host = new URL(url).hostname.replace(/^(www|m|shop)\./, '');
     const key = host.split('.')[0].replace(/[^a-z]/g, '');
@@ -101,16 +102,88 @@ function priceFromLD(ld) {
 
 const httpsOnly = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
 
+// ---------- Amazon ----------
+// Amazon usually shows link-preview services a robot check instead of the product, so the preview
+// comes back as "Amazon.com" with a logo. The link itself still says what it is: the product code
+// (ASIN) after /dp/, and usually the product's name in the words before it. The picture comes from
+// Amazon's image server by that code (an old public address; if it has no picture we keep the drawing).
+const AMAZON = /(^|\.)(amazon\.[a-z.]+|amzn\.(to|eu|asia|com)|a\.co)$/i;
+export function isAmazon(url) {
+  try { return AMAZON.test(new URL(url).hostname); } catch { return false; }
+}
+export function amazonASIN(url) {
+  const m = String(url || '').match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/exec\/obidos\/asin\/|\/o\/ASIN\/|[?&]asin=)([A-Z0-9]{10})(?=[/?&#]|$)/i);
+  return m ? m[1].toUpperCase() : null;
+}
+// "/Hanes-EcoSmart-Fleece-Sweatpant/dp/B00JUM3VOQ" → "Hanes EcoSmart Fleece Sweatpant"
+export function amazonName(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    const i = parts.findIndex((x) => x.toLowerCase() === 'dp');
+    const slug = i > 0 ? parts[i - 1] : '';
+    if (!slug || /^(gp|-|s|stores)$/i.test(slug)) return '';
+    const name = decodeURIComponent(slug).replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return name.length > 3 ? name.slice(0, 90) : '';
+  } catch {
+    return '';
+  }
+}
+export const amazonImage = (asin) => `https://m.media-amazon.com/images/P/${asin}.01._SCLZZZZZZZ_SX500_.jpg`;
+
+// What the link alone tells us (no request): shown at once, before (or instead of) the preview.
+export function amazonPreview(url) {
+  if (!isAmazon(url)) return null;
+  const asin = amazonASIN(url);
+  const title = amazonName(url);
+  if (!asin && !title) return null;
+  return { title, image: asin ? amazonImage(asin) : null, icon: null, site: 'Amazon', price: null, currency: null, fetchedAt: 0, asin };
+}
+
+// A shop page that wouldn't show itself: a robot check, a bare shop name, an error page.
+const JUNK_TITLE = /robot check|captcha|are you a (human|robot)|page not found|^sorry|something went wrong|access denied|^(www\.)?amazon(\.[a-z.]+)?$|^amazon\.[a-z.]+\s*:?\s*$/i;
+export const junkTitle = (t) => !String(t || '').trim() || JUNK_TITLE.test(String(t).trim());
+const junkImage = (u) => !u || /amazon[-_]?logo|nav-sprite|captcha|\/G\/01\/(error|gno|nav|x-locale)|transparent-pixel|sprite/i.test(u);
+// "Amazon.com: Hanes Women's Joggers : Clothing, Shoes & Jewelry" → "Hanes Women's Joggers"
+export function cleanShopTitle(t) {
+  return String(t || '')
+    .replace(/^\s*amazon(\.[a-z.]+)?\s*:\s*/i, '')
+    .replace(/\s*:\s*(clothing, shoes (&|and) jewelry|fashion|amazon(\.[a-z.]+)?|sports (&|and) outdoors)\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Shared text from a shop app: drop the boilerplate around the product's name.
+// "Check out this deal on Amazon: Hanes Joggers https://a.co/d/x" → "Hanes Joggers"
+export function cleanShareText(text) {
+  return cleanShopTitle(String(text || '')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/^\s*(check (out )?(this|it)( (deal|item|product|out))?|i found (this|it)|look (at this|what i found)|found this)( (deal|item|product))?( (on|at|from) [a-z.]+)?\s*[:!-]?\s*/i, '')
+    .replace(/\s+(on|at|from|via) amazon(\.[a-z.]+)?\s*[:!.]?\s*$/i, ''));
+}
+
 // Microlink's answer → the preview kept on the wish.
 export function parsePreview(json, url, now = Date.now()) {
   if (!json || json.status !== 'success' || !json.data) return null;
   const d = json.data;
   const currency = typeof d.currency === 'string' && /^[A-Z]{3}$/.test(d.currency.trim()) ? d.currency.trim() : null;
   const price = priceFromLD(d.ld) || parsePrice(d.price, currency) || parsePrice(d.priceText, currency);
-  const title = String(d.title || '').replace(/\s+/g, ' ').trim();
+  const finalUrl = httpsOnly(d.url) || url;
+  let title = cleanShopTitle(d.title);
+  let image = httpsOnly(d.image?.url);
+  if (junkTitle(title)) title = '';
+  if (junkImage(image)) image = null;
+  // Amazon (or a short a.co link): fill what the robot page hid from the link itself.
+  const amazon = isAmazon(url) || isAmazon(finalUrl);
+  const asin = amazon ? amazonASIN(finalUrl) || amazonASIN(url) : null;
+  if (amazon) {
+    if (!title) title = amazonName(finalUrl) || amazonName(url);
+    if (!image && asin) image = amazonImage(asin);
+  }
+  if (!title && !image && price == null) return null;
   return {
     title: title.slice(0, 140),
-    image: httpsOnly(d.image?.url),
+    image,
+    ...(asin ? { asin } : {}),
     icon: httpsOnly(d.logo?.url),
     site: String(d.publisher || '').trim().slice(0, 40) || siteName(url),
     price: price?.amount ?? null,
