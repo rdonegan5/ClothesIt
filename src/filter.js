@@ -1,10 +1,10 @@
 // Closet filters: a search line plus grouped choices. Pure (no browser), tested with node --test.
 // Inside a group a piece needs ANY of the picks (red OR pink); across groups it needs ALL of them
 // (tops AND red). Smart picks: not worn for a while, never worn, and "goes with" one chosen piece.
-import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612220346';
-import { nearestColour, guessColours, paletteById } from './colour.js?v=202612220346';
-import { lastWorn, daysBetween, todayISO } from './model.js?v=202612220346';
-import { goesWith } from './outfit.js?v=202612220346';
+import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612220658';
+import { nearestColour, guessColours, paletteById } from './colour.js?v=202612220658';
+import { lastWorn, daysBetween, todayISO } from './model.js?v=202612220658';
+import { goesWith } from './outfit.js?v=202612220658';
 
 export const GROUPS = ['type', 'colour', 'weather', 'mood', 'status', 'worn'];
 export const STATUS = [
@@ -59,7 +59,8 @@ export function matchesSearch(item, q) {
   if (!words.length) return true;
   const colours = coloursOf(item);
   const hay = [item.name, KIND_LABELS[item.kind], item.kind, ...colours.map((id) => paletteById(id)?.name || id), ...item.moods, ...item.weather, ...item.tags, ...moodsOf(item)].join(' ').toLowerCase();
-  return words.every((w) => hay.includes(w) || guessColours(w).some((id) => colours.includes(id)) || guessKind(w) === item.kind);
+  const whole = new Set(hay.split(/[^a-z0-9]+/));
+  return words.every((w) => (w.length <= 2 ? whole.has(w) : hay.includes(w)) || guessColours(w).some((id) => colours.includes(id)) || guessKind(w) === item.kind);
 }
 
 function wornPass(item, picks, worn, today) {

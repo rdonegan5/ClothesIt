@@ -2,9 +2,9 @@
 // outer, top, bottom, dress, shoes, bag, accessory (a dress replaces top + bottom).
 // Each piece is scored on its own (weather, mood, recently worn, favourite), the whole on colour
 // harmony and swipe ratings; the generator tries many combinations and keeps a good one at random.
-import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612220346';
-import { pairStyle, KIND_MOODS } from './catalog.js?v=202612220346';
-import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220346';
+import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612220658';
+import { pairStyle, KIND_MOODS } from './catalog.js?v=202612220658';
+import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220658';
 
 export const SLOTS = ['outer', 'top', 'bottom', 'dress', 'shoes', 'bag', 'accessory'];
 export const SLOT_LABEL = { outer: 'Layer', top: 'Top', bottom: 'Bottom', dress: 'Dress', shoes: 'Shoes', bag: 'Bag', accessory: 'Extra' };
@@ -31,6 +31,7 @@ export function weatherFit(item, weather) {
   if (weather.rain && item.weather.includes('rainy')) fit = Math.max(fit, 0.6) * 1.2;
   // Hot days: no heavy layers even if untagged; cold days: no sandals or tanks.
   if (weather.bucket === 'hot' && ['puffer', 'coat', 'sweater', 'hoodie', 'sweatpants', 'boots', 'beanie', 'scarf'].includes(item.kind)) fit = Math.min(fit, 0.05);
+  if (weather.bucket === 'hot' && item.kind === 'longsleeve' && !seasons.includes('summer')) fit = Math.min(fit, 0.3); // too warm, unless you tagged it for summer
   if (weather.bucket === 'cold' && ['sandals', 'tank', 'shorts', 'sunglasses', 'hat'].includes(item.kind) && !seasons.length) fit = Math.min(fit, 0.1);
   return fit;
 }

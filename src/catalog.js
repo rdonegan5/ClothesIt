@@ -2,7 +2,7 @@
 // Pure data and small helpers, no browser APIs, so it is tested with node --test.
 
 export const TYPES = [
-  { id: 'top', label: 'Tops', one: 'Top', kinds: ['tshirt', 'blouse', 'tank', 'croptop', 'sweater', 'hoodie', 'cardigan', 'vest'] },
+  { id: 'top', label: 'Tops', one: 'Top', kinds: ['tshirt', 'longsleeve', 'blouse', 'tank', 'croptop', 'sweater', 'hoodie', 'cardigan', 'vest'] },
   { id: 'bottom', label: 'Bottoms', one: 'Bottom', kinds: ['jeans', 'trousers', 'sweatpants', 'skirt', 'shorts', 'leggings'] },
   { id: 'dress', label: 'Dresses', one: 'Dress', kinds: ['dress', 'longdress', 'jumpsuit'] },
   { id: 'shoes', label: 'Shoes', one: 'Shoes', kinds: ['sneakers', 'heels', 'boots', 'flats', 'loafers', 'sandals'] },
@@ -14,7 +14,7 @@ export const TYPES = [
 export const TYPE_IDS = TYPES.map((t) => t.id);
 
 export const KIND_LABELS = {
-  tshirt: 'T-shirt', blouse: 'Blouse', tank: 'Tank top', sweater: 'Sweater', hoodie: 'Hoodie', cardigan: 'Cardigan', croptop: 'Crop top', vest: 'Vest',
+  tshirt: 'T-shirt', longsleeve: 'Long sleeves', blouse: 'Blouse', tank: 'Tank top', sweater: 'Sweater', hoodie: 'Hoodie', cardigan: 'Cardigan', croptop: 'Crop top', vest: 'Vest',
   jeans: 'Jeans', trousers: 'Trousers', sweatpants: 'Sweatpants', skirt: 'Skirt', shorts: 'Shorts', leggings: 'Leggings',
   dress: 'Dress', longdress: 'Maxi dress', jumpsuit: 'Jumpsuit',
   sneakers: 'Sneakers', heels: 'Heels', boots: 'Boots', flats: 'Flats', loafers: 'Loafers', sandals: 'Sandals',
@@ -57,6 +57,8 @@ export const MOOD_TAGS = [
 // Words in a typed name → kind. Longer phrases first, so "t-shirt dress" is a dress.
 const KIND_WORDS = [
   ['maxi dress', 'longdress'], ['maxi', 'longdress'], ['gown', 'longdress'], ['sundress', 'dress'], ['dress', 'dress'], ['jumpsuit', 'jumpsuit'], ['romper', 'jumpsuit'], ['playsuit', 'jumpsuit'], ['overalls', 'jumpsuit'], ['dungarees', 'jumpsuit'],
+  ['long sleeve blouse', 'blouse'], ['long sleeve sweater', 'sweater'], ['long sleeve cardigan', 'cardigan'], ['long sleeve hoodie', 'hoodie'], ['long sleeve crop top', 'croptop'],
+  ['long sleeve', 'longsleeve'], ['henley', 'longsleeve'], ['thermal top', 'longsleeve'], ['thermal shirt', 'longsleeve'], ['thermal tee', 'longsleeve'], ['ls', 'longsleeve'],
   ['t-shirt', 'tshirt'], ['tshirt', 'tshirt'], ['tee', 'tshirt'], ['crop top', 'croptop'], ['cropped tee', 'croptop'], ['sweater vest', 'vest'], ['waistcoat', 'vest'], ['puffer vest', 'puffer'], ['vest', 'vest'], ['camisole', 'tank'], ['cami', 'tank'], ['tank', 'tank'],
   ['blouse', 'blouse'], ['shirt', 'blouse'], ['button', 'blouse'], ['top', 'tshirt'], ['bodysuit', 'tank'],
   ['sweatshirt', 'hoodie'], ['sweat shirt', 'hoodie'], ['crewneck', 'hoodie'], ['hoodie', 'hoodie'], ['cardigan', 'cardigan'], ['cardi', 'cardigan'], ['sweater', 'sweater'], ['jumper', 'sweater'], ['knit', 'sweater'], ['pullover', 'sweater'], ['turtleneck', 'sweater'],
@@ -73,11 +75,13 @@ const KIND_WORDS = [
   ['backpack', 'backpack'], ['tote', 'tote'], ['purse', 'handbag'], ['handbag', 'handbag'], ['clutch', 'handbag'], ['bag', 'handbag'],
   ['beanie', 'beanie'], ['baseball cap', 'cap'], ['cap', 'cap'], ['hat', 'hat'], ['scarf', 'scarf'], ['necklace', 'necklace'], ['earrings', 'earrings'], ['earring', 'earrings'], ['hoops', 'earrings'], ['studs', 'earrings'], ['bracelet', 'bracelet'], ['bangle', 'bracelet'], ['watch', 'bracelet'], ['hair bow', 'bow'], ['bow', 'bow'], ['scrunchie', 'bow'], ['claw clip', 'bow'], ['hair clip', 'bow'], ['ribbon', 'bow'], ['jewelry', 'necklace'], ['jewellery', 'necklace'],
   ['belt', 'belt'], ['sunglasses', 'sunglasses'], ['shades', 'sunglasses'],
+  ['thermal', 'longsleeve'], // last: "thermal leggings" are leggings
 ];
 
 // Guess the kind (and so the type) from a typed name. Returns null if nothing matches.
 export function guessKind(name) {
-  const text = ` ${String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ')} `;
+  // "long-sleeve", "long sleeved", "longsleeve" all read as "long sleeve".
+  const text = ` ${String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ').replace(/\blong[- ]?sleeved?\b/g, 'long sleeve')} `;
   for (const [word, kind] of KIND_WORDS) {
     const re = new RegExp(`[ \\-]${word.replace('-', '\\-')}s?(?=[ \\-])`);
     if (re.test(text)) return kind;
@@ -112,6 +116,7 @@ export function suggestedWeather(kind) {
     case 'coat': return ['autumn', 'winter', 'rainy'];
     case 'boots': return ['autumn', 'winter', 'rainy'];
     case 'jacket': case 'blazer': case 'vest': return ['spring', 'autumn'];
+    case 'longsleeve': return ['spring', 'autumn', 'winter'];
     default: return [];
   }
 }
@@ -126,7 +131,11 @@ export const moodsOf = (item) => (item.moods?.length ? item.moods : KIND_MOODS[i
 export const weatherOf = (item) => (item.weather?.length ? item.weather : suggestedWeather(item.kind));
 
 // Kinds that look right (or wrong) together, beyond colour: sweatpants with a hoodie and sneakers, not with heels.
-const GOOD_WITH = { sweatpants: ['hoodie', 'sweater', 'tshirt', 'cardigan', 'croptop', 'tank', 'sneakers', 'puffer', 'beanie', 'cap', 'tote', 'backpack', 'scarf'] };
+const GOOD_WITH = {
+  // A long-sleeve top layers under a jacket or coat and goes with jeans and sweatpants.
+  longsleeve: ['jeans', 'sweatpants', 'trousers', 'leggings', 'jacket', 'coat', 'puffer', 'vest', 'cardigan', 'blazer', 'sneakers', 'boots', 'loafers', 'beanie', 'scarf'],
+  sweatpants: ['hoodie', 'sweater', 'tshirt', 'cardigan', 'croptop', 'tank', 'sneakers', 'puffer', 'beanie', 'cap', 'tote', 'backpack', 'scarf', 'longsleeve'],
+};
 const BAD_WITH = { sweatpants: ['heels', 'blazer', 'blouse', 'loafers', 'vest', 'sandals'] };
 const BEST_WITH = { sweatpants: ['hoodie', 'sweater', 'sneakers'] }; // the classic: a hoodie or sweatshirt and sneakers
 export function pairStyle(a, b) {

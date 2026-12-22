@@ -6,7 +6,7 @@
 // Where things are inside each drawing, as fractions of its square box (from the 64×64 icons).
 // neck: where the garment starts; hem: where it ends; waist: where a bottom's waistband is.
 const M = {
-  tshirt: { neck: 0.15, hem: 0.87 }, blouse: { neck: 0.14, hem: 0.87 }, tank: { neck: 0.11, hem: 0.87 },
+  tshirt: { neck: 0.15, hem: 0.87 }, longsleeve: { neck: 0.15, hem: 0.88 }, blouse: { neck: 0.14, hem: 0.87 }, tank: { neck: 0.11, hem: 0.87 },
   sweater: { neck: 0.15, hem: 0.86 }, hoodie: { neck: 0.13, hem: 0.87 }, cardigan: { neck: 0.15, hem: 0.86 },
   jeans: { waist: 0.13, hem: 0.91 }, trousers: { waist: 0.13, hem: 0.91 }, leggings: { waist: 0.13, hem: 0.9 }, sweatpants: { waist: 0.13, hem: 0.9 },
   skirt: { waist: 0.16, hem: 0.85 }, shorts: { waist: 0.19, hem: 0.69 },

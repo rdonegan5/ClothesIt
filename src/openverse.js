@@ -20,8 +20,10 @@ export function searchQuery(name, kindLabel = '') {
 // Send the kind of garment (plus one fabric word if the name has one), then rank what comes back
 // with the whole name (colour words lift a match) and drop what isn't clothes (people, dolls, avatars…).
 const FABRIC = ['knit', 'knitted', 'denim', 'leather', 'linen', 'silk', 'satin', 'velvet', 'wool', 'cashmere', 'lace', 'corduroy', 'floral', 'striped', 'plaid', 'crochet'];
+const KIND_QUERY = { 'long sleeves': 'long sleeve shirt' };
 export function clothingQuery(name, kindLabel = '') {
-  const k = String(kindLabel || '').trim().toLowerCase();
+  const label = String(kindLabel || '').trim().toLowerCase();
+  const k = KIND_QUERY[label] || label;
   if (!k) return searchQuery(name);
   const words = String(name || '').toLowerCase().split(/[^a-z]+/);
   const fabric = FABRIC.find((f) => words.includes(f));

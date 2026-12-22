@@ -1,13 +1,19 @@
 // Soft hand-drawn line icons for clothes without a photo, tinted to the item's colour.
 // Each icon is an outline (filled with the colour, printed a little off-register like a riso print)
 // plus detail lines. A gentle wobble filter makes the lines look drawn by hand.
-import { mix, luminance, paletteById } from './colour.js?v=202612220346';
+import { mix, luminance, paletteById } from './colour.js?v=202612220658';
 
 // 64×64 drawings. `o` is the outline, `d` the details, `dots` small buttons [x, y].
 const SHAPES = {
   tshirt: {
     o: 'M22 10 Q14 12 7 21 Q9 27 13 30 L18 26.5 Q17 41 18.5 55 Q32 57.5 45.5 55 Q47 41 46 26.5 L51 30 Q55 27 57 21 Q50 12 42 10 Q38 16.5 32 16.5 Q26 16.5 22 10 Z',
-    d: 'M24 11 Q32 19 40 11 M18 26.5 Q16.5 23 14.5 20.5 M46 26.5 Q47.5 23 49.5 20.5',
+    // Short sleeves: a hem band across each sleeve end, so they read as short.
+    d: 'M24 11 Q32 19 40 11 M18 26.5 Q16.5 23 14.5 20.5 M46 26.5 Q47.5 23 49.5 20.5 M9.4 24.4 L14.6 28 M54.6 24.4 L49.4 28',
+  },
+  // Long sleeves: a fitted tee with slim sleeves down to the wrists and cuffs (no knit, no hem band: not a sweater).
+  longsleeve: {
+    o: 'M22.5 10 Q15.5 11.5 12.5 15 Q9 31 7.2 51 L13.6 52.2 Q16 38.5 18.2 26.5 Q17.6 41 18.6 55.5 Q32 58 45.4 55.5 Q46.4 41 45.8 26.5 Q48 38.5 50.4 52.2 L56.8 51 Q55 31 51.5 15 Q48.5 11.5 41.5 10 Q37.5 16.5 32 16.5 Q26.5 16.5 22.5 10 Z',
+    d: 'M24.5 11 Q32 18.5 39.5 11 M7.6 47.6 L14.1 48.8 M56.4 47.6 L49.9 48.8 M18.2 26.5 Q17.2 20.5 15 16.5 M45.8 26.5 Q46.8 20.5 49 16.5',
   },
   blouse: {
     o: 'M23 9 Q15 11 12.5 14 Q9 24 7.5 34 L13 36 Q16 28 18 23 Q17 40 18.5 55.5 Q32 58 45.5 55.5 Q47 40 46 23 Q48 28 51 36 L56.5 34 Q55 24 51.5 14 Q49 11 41 9 L32 19 Z',
@@ -16,7 +22,8 @@ const SHAPES = {
   },
   tank: {
     o: 'M24 7 Q25 19 18.5 24 Q17.5 40 18.5 55.5 Q32 58 45.5 55.5 Q46.5 40 45.5 24 Q39 19 40 7 L37 7 Q35 17 32 17 Q29 17 27 7 Z',
-    d: 'M20 47 Q32 49.5 44 47',
+    // No sleeves: binding round the armholes.
+    d: 'M20 47 Q32 49.5 44 47 M26.4 8 Q27.2 19.6 20.6 25.4 M37.6 8 Q36.8 19.6 43.4 25.4',
   },
   sweater: {
     o: 'M22 10 Q14 12 11.5 15 Q7 30 8.5 50 L15 51 Q16.5 37 18 27 Q17.5 41 18.5 54 Q32 56 45.5 54 Q46.5 41 46 27 Q47.5 37 49 51 L55.5 50 Q57 30 52.5 15 Q50 12 42 10 Q37 15 32 15 Q27 15 22 10 Z',
@@ -24,7 +31,7 @@ const SHAPES = {
   },
   hoodie: {
     o: 'M22 11 Q14 13 11.5 16 Q7 31 8.5 50 L15 51 Q16.5 38 18 28 Q17.5 42 18.5 55 Q32 57 45.5 55 Q46.5 42 46 28 Q47.5 38 49 51 L55.5 50 Q57 31 52.5 16 Q50 13 42 11 Q41 3 32 3 Q23 3 22 11 Z',
-    d: 'M22 11 Q25 19 32 19 Q39 19 42 11 M29 19 L28.5 26 M35 19 L35.5 26 M23 41 L41 41 L43 49 L21 49 Z',
+    d: 'M22 11 Q25 19 32 19 Q39 19 42 11 M29 19 L28.5 26 M35 19 L35.5 26 M23 41 L41 41 L43 49 L21 49 Z M9 46.5 L15.3 47.2 M55 46.5 L48.7 47.2',
   },
   cardigan: {
     o: 'M22 10 Q14 12 11.5 15 Q7 30 8.5 50 L15 51 Q16.5 37 18 27 Q17.5 41 18.5 54 Q32 56 45.5 54 Q46.5 41 46 27 Q47.5 37 49 51 L55.5 50 Q57 30 52.5 15 Q50 12 42 10 L32 30 Z',
@@ -135,7 +142,7 @@ const SHAPES = {
   },
   croptop: {
     o: 'M22 12 Q14 14 8 22 Q10 27 14 29.5 L18 27 L18.5 42 Q32 44.5 45.5 42 L46 27 L50 29.5 Q54 27 56 22 Q50 14 42 12 Q38 18 32 18 Q26 18 22 12 Z',
-    d: 'M24 13 Q32 20.5 40 13 M18.5 38 Q32 40.5 45.5 38',
+    d: 'M24 13 Q32 20.5 40 13 M18.5 38 Q32 40.5 45.5 38 M9.6 24.6 L14.9 27.9 M54.4 24.6 L49.1 27.9',
   },
   vest: {
     o: 'M21 8 Q16 10 15 14 Q17 22 17.5 28 Q17 42 18 55 Q32 57.5 46 55 Q47 42 46.5 28 Q47 22 49 14 Q48 10 43 8 L32 30 Z',

@@ -185,3 +185,63 @@ test('saved combos: save, replace by name, rename, delete, reuse, recognise', ()
   assert.deepEqual(cleanCombos([null, { id: 1, name: 'x', filters: { colour: ['red', 3], goes: 5 } }]), [{ id: '1', name: 'x', filters: { ...emptyFilters(), colour: ['red'] } }]);
   assert.deepEqual(cleanFilters({ type: 'top' }), emptyFilters());
 });
+
+// ---------- Long sleeves ----------
+import { pairStyle } from '../src/catalog.js';
+import { matchesSearch as searchHit } from '../src/filter.js';
+
+test('long sleeves: a top with its own drawing, found by long sleeve / henley / thermal / LS', () => {
+  assert.equal(typeOf('longsleeve'), 'top');
+  assert.ok(TYPES.find((t) => t.id === 'top').kinds.includes('longsleeve'));
+  assert.equal(KIND_LABELS.longsleeve, 'Long sleeves');
+  for (const n of ['Grey long sleeve tee', 'long-sleeve top', 'Longsleeve', 'navy long sleeved shirt', 'Long sleeves', 'white henley', 'LS tee', 'black thermal top', 'Thermal']) assert.equal(guessKind(n), 'longsleeve', n);
+  // Not swallowed: long-sleeve dresses, blouses, sweaters and thermal leggings keep their kind.
+  assert.equal(guessKind('long sleeve dress'), 'dress');
+  assert.equal(guessKind('long-sleeve blouse'), 'blouse');
+  assert.equal(guessKind('long sleeved sweater'), 'sweater');
+  assert.equal(guessKind('thermal leggings'), 'leggings');
+  assert.equal(guessKind('white tee'), 'tshirt');
+  assert.ok(ICON_KINDS.includes('longsleeve'));
+  assert.ok(iconSVG('longsleeve', '#26324d').includes('<svg'));
+  assert.deepEqual(suggestedWeather('longsleeve'), ['spring', 'autumn', 'winter']);
+  assert.equal(clothingQuery('Grey long sleeve tee', KIND_LABELS.longsleeve), 'long sleeve shirt');
+  const boxes = layoutOutfit({ outer: { kind: 'jacket', type: 'outerwear' }, top: { kind: 'longsleeve', type: 'top' }, bottom: { kind: 'jeans', type: 'bottom' } });
+  assert.ok(Array.isArray(boxes) ? boxes.length === 3 : Object.keys(boxes).length >= 3);
+});
+
+test('long sleeves in the generator and goes-with: cool days, under jackets, with jeans and sweatpants', () => {
+  const ls = { id: 'l', kind: 'longsleeve', type: 'top', colour: '#26324d', moods: [], tags: [], weather: [] };
+  assert.ok(weatherFit(ls, { bucket: 'hot', seasons: ['summer'], rain: false }) <= 0.3);
+  assert.equal(weatherFit({ ...ls, weather: ['summer', 'autumn'] }, { bucket: 'hot', seasons: ['summer'], rain: false }) > 0.3, true, 'tagged for summer: allowed');
+  assert.ok(weatherFit({ ...ls, weather: ['autumn', 'winter'] }, { bucket: 'cold', seasons: ['winter'], rain: false }) >= 1);
+  for (const k of ['jeans', 'sweatpants', 'jacket', 'coat', 'puffer']) assert.ok(pairStyle('longsleeve', k) > 1, k);
+  const jeans = { id: 'j', kind: 'jeans', type: 'bottom', colour: '#5576a0' };
+  const sw = { id: 's', kind: 'sweatpants', type: 'bottom', colour: '#9b9799' };
+  const coat = { id: 'c', kind: 'coat', type: 'outerwear', colour: '#b88a58' };
+  const tee = { ...ls, id: 't', kind: 'tshirt' };
+  assert.ok(goesWith(ls, jeans) >= goesWith(tee, jeans), 'with jeans at least as well as a tee');
+  assert.ok(goesWith(ls, sw) > 0.6 && goesWith(ls, coat) > 0.6);
+  assert.equal(goesWith(ls, tee), 0, 'two tops are not an outfit');
+  // A cold day with a coat in the closet: the long-sleeve top is picked, usually under the coat.
+  const s = emptyState();
+  for (const n of ['Navy long sleeve tee', 'White tank top', 'Blue jeans', 'Camel coat', 'White sneakers']) addItem(s, itemFromName(n), '2026-01-01');
+  let picked = 0, layered = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const o = generate(s, makeContext(s, { weather: { bucket: 'cold', seasons: ['winter'], rain: false }, today: TODAY, seed }));
+    const kinds = Object.values(o.pieces).map((id) => s.items.find((i) => i.id === id).kind);
+    if (kinds.includes('longsleeve')) { picked++; if (kinds.includes('coat')) layered++; }
+  }
+  assert.ok(picked >= 24, `long sleeves on a cold day ${picked}/30`);
+  assert.ok(layered >= 20, `under the coat ${layered}/30`);
+});
+
+test('search: long-sleeve words find it; short words match whole words only', () => {
+  const s = emptyState();
+  const ls = addItem(s, itemFromName('Navy long sleeve tee'), '2026-01-01');
+  const heels = addItem(s, itemFromName('Black heels'), '2026-01-01');
+  for (const q of ['long sleeve', 'long-sleeve', 'longsleeve', 'LS', 'henley', 'thermal', 'long sleeves']) assert.equal(searchHit(ls, q), true, q);
+  assert.equal(searchHit(heels, 'ls'), false, '"ls" is not inside "heels"');
+  assert.equal(searchHit(heels, 'heel'), true);
+  // The Type chip: long sleeves are Tops.
+  assert.deepEqual(names(applyFilters(s, toggle(emptyFilters(), 'type', 'top'), TODAY)), ['Navy long sleeve tee']);
+});
