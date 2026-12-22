@@ -102,6 +102,19 @@ function priceFromLD(ld) {
 
 const httpsOnly = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
 
+// A shop's picture fetched through images.weserv.nl, a free public image proxy that allows the app to
+// read the picture (most shops don't). Only the picture's address is sent.
+export function imageProxyURL(url) {
+  const u = httpsOnly(url);
+  return u ? `https://images.weserv.nl/?url=${encodeURIComponent(u.replace(/^https:\/\//, ''))}&w=1400&output=jpg` : null;
+}
+
+// The note kept on a piece bought from the wishlist: "Bought 22 Dec 2026 · Amazon · $24".
+export function boughtNote(wish, dateText, formatted = '') {
+  const site = wish.preview?.site || (wish.link ? siteName(wish.link) : '');
+  return [`Bought ${dateText}`, site, formatted].filter(Boolean).join(' · ');
+}
+
 // ---------- Amazon ----------
 // Amazon usually shows link-preview services a robot check instead of the product, so the preview
 // comes back as "Amazon.com" with a logo. The link itself still says what it is: the product code

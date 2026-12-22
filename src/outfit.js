@@ -2,9 +2,9 @@
 // outer, top, bottom, dress, shoes, bag, accessory (a dress replaces top + bottom).
 // Each piece is scored on its own (weather, mood, recently worn, favourite), the whole on colour
 // harmony and swipe ratings; the generator tries many combinations and keeps a good one at random.
-import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612220307';
-import { pairStyle, KIND_MOODS } from './catalog.js?v=202612220307';
-import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220307';
+import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612220346';
+import { pairStyle, KIND_MOODS } from './catalog.js?v=202612220346';
+import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220346';
 
 export const SLOTS = ['outer', 'top', 'bottom', 'dress', 'shoes', 'bag', 'accessory'];
 export const SLOT_LABEL = { outer: 'Layer', top: 'Top', bottom: 'Bottom', dress: 'Dress', shoes: 'Shoes', bag: 'Bag', accessory: 'Extra' };

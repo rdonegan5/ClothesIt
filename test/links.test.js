@@ -112,3 +112,29 @@ test('the diary keeps a mirror photo, and backups find every photo', () => {
   assert.deepEqual(usedPhotoIds(s).sort(), ['d1', 'p1', 'w9']);
   assert.equal(normalise(JSON.parse(JSON.stringify(s))).diary[0].photoId, 'd1');
 });
+
+import { imageProxyURL, boughtNote } from '../src/links.js';
+
+test('buying a wish: the photo, the note and the shop come along', () => {
+  const s = emptyState();
+  const w = addWish(s, { name: 'Grey joggers', link: 'https://www.amazon.com/Soft-Joggers/dp/B0ABCDEF12', price: 24, currency: 'USD' });
+  assert.equal(boughtNote(w, '22 Dec', '$24'), 'Bought 22 Dec · Amazon · $24');
+  assert.equal(boughtNote({ name: 'x' }, '22 Dec'), 'Bought 22 Dec');
+  const it = wishToItem(s, w.id, { note: 'Bought 22 Dec · Amazon · $24', photoId: 'p1', colours: [{ hex: '#9b9799', id: 'grey', name: 'Grey', share: 1 }], credit: { text: 'Amazon', url: w.link } });
+  assert.equal(it.kind, 'sweatpants');
+  assert.equal(it.photoId, 'p1');
+  assert.equal(it.colours[0].id, 'grey');
+  assert.deepEqual(it.moods, ['cozy', 'lounge']);
+  assert.equal(it.credit.url, w.link);
+  assert.ok(it.notes.includes('Bought 22 Dec'));
+  assert.equal(findWish(s, w.id), null);
+  // The old call shape (state, id, today) still works.
+  const w2 = addWish(s, { name: 'Pink top' });
+  assert.equal(wishToItem(s, w2.id, '2026-01-02').addedAt, '2026-01-02');
+});
+
+test('the image proxy address carries only the picture address', () => {
+  assert.equal(imageProxyURL('https://m.media-amazon.com/images/I/71abc.jpg'), 'https://images.weserv.nl/?url=m.media-amazon.com%2Fimages%2FI%2F71abc.jpg&w=1400&output=jpg');
+  assert.equal(imageProxyURL('http://insecure.example/x.jpg'), null);
+  assert.equal(imageProxyURL(null), null);
+});

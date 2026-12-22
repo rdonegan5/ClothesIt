@@ -1,9 +1,9 @@
 // Everything ClothesIt keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612220307';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612220307';
-import { PATTERNS } from './icons.js?v=202612220307';
-import { cleanArrange } from './layout.js?v=202612220307';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612220346';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612220346';
+import { PATTERNS } from './icons.js?v=202612220346';
+import { cleanArrange } from './layout.js?v=202612220346';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -266,10 +266,15 @@ export function removeWish(state, id) {
 }
 
 // "Got it": the wish becomes a closet item.
-export function wishToItem(state, id, today = todayISO()) {
+// A wish you bought becomes a piece in the closet. `extra` can add a photo fetched from the shop
+// ({ photoId, colours, colour }), a credit ({ text, url }) and a line for the notes.
+export function wishToItem(state, id, extra = {}, today = todayISO()) {
+  if (typeof extra === 'string') { today = extra; extra = {}; } // older calls: (state, id, today)
   const w = removeWish(state, id);
   if (!w) return null;
-  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, pattern: w.pattern, colour2: w.colour2, photoId: w.photoId || null, weather: suggestedWeather(w.kind), notes: w.note }, today);
+  const { note: addNote = '', ...rest } = extra || {};
+  const notes = [w.note, addNote].filter(Boolean).join('\n');
+  return addItem(state, { name: w.name, type: w.type, kind: w.kind, colour: w.colour, pattern: w.pattern, colour2: w.colour2, photoId: w.photoId || null, weather: suggestedWeather(w.kind), moods: suggestedMoods(w.kind), notes, ...rest }, today);
 }
 
 // ---------- Backup ----------

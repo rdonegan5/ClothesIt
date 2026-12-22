@@ -762,3 +762,12 @@ html[data-theme='wardrobe'] .toggle input:checked { background: var(--rose); }
   html[data-theme='wardrobe'] body::after { background: var(--vine) repeat-y center 0 / 60px 240px; transform: none; opacity: 0.8; }
   html[data-theme='wardrobe'] .tabs::before { display: none; }
 }
+
+/* An add button with nothing to add yet: muted, flat, not pressable. */
+.btn:disabled, .btn[disabled], html[data-btn] .btn.primary:disabled { opacity: 0.4; box-shadow: none !important; cursor: default; filter: saturate(0.4); transform: none; }
+/* "From a shop link" in the + sheet. */
+.add-alt .span2 { grid-column: 1 / -1; }
+.add-alt .btn svg, .add-row .btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#add-link-form { margin: 0 0 calc(8px + var(--safe-b)); }
+/* "Bought!" on each wish. */
+.card.wish .btn.bought { flex: none; padding: 8px 10px; font-size: 13.5px; }

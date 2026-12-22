@@ -1,25 +1,25 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220307';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220307';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220307';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220307';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220307';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612220307';
-import * as M from './model.js?v=202612220307';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220307';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220307';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220307';
-import { findGaps } from './gaps.js?v=202612220307';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220307';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220307';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220307';
-import { createSwipe } from './swipe.js?v=202612220307';
-import * as F from './filter.js?v=202612220307';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220307';
-import { drawCard, cardFileName } from './share.js?v=202612220307';
-import { demoState } from './demo.js?v=202612220307';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220307';
-import { extractURL, siteName, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220307';
+import * as db from './db.js?v=202612220346';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220346';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220346';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220346';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220346';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612220346';
+import * as M from './model.js?v=202612220346';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220346';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220346';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220346';
+import { findGaps } from './gaps.js?v=202612220346';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220346';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220346';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220346';
+import { createSwipe } from './swipe.js?v=202612220346';
+import * as F from './filter.js?v=202612220346';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220346';
+import { drawCard, cardFileName } from './share.js?v=202612220346';
+import { demoState } from './demo.js?v=202612220346';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220346';
+import { extractURL, siteName, imageProxyURL, boughtNote, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220346';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -257,6 +257,7 @@ const FLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 7 
 const LIB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
 const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18 5 19ZM13.8 7l3.2 3.2"/></svg>';
 const OUT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5h6v6M19.5 4.5 11 13M10 6H6.5A2 2 0 0 0 4.5 8v9.5a2 2 0 0 0 2 2H16a2 2 0 0 0 2-2V14"/></svg>';
+const LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const CLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h4"/></svg>';
 
 function updateLogButtons() {
@@ -413,7 +414,9 @@ function openAdd() {
   const d = $('#dlg-add');
   d.innerHTML = `<div class="sheet-head"><h2>Add a piece</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
     <div class="sheet-body">${camBox('add')}
-      <div class="add-alt"><button type="button" class="btn" data-act="add-photo">${LIB_SVG}Add photo</button><button type="button" class="btn" data-act="add-name">${PEN_SVG}Type it</button></div></div>`;
+      <div class="add-alt"><button type="button" class="btn" data-act="add-photo">${LIB_SVG}Add photo</button><button type="button" class="btn" data-act="add-name">${PEN_SVG}Type it</button><button type="button" class="btn span2" data-act="add-link-open">${LINK_SVG}From a shop link</button></div>
+      <form id="add-link-form" class="add-row" hidden><input id="add-link" type="url" inputmode="url" placeholder="Paste a shop link" autocomplete="off" enterkeyhint="go" />
+        <button type="button" class="btn" data-act="add-link-paste" aria-label="Paste">${CLIP_SVG}</button><button class="btn primary" type="submit" disabled>Add</button></form></div>`;
   openSheet(d);
   openCam($('[data-cam]', d), 'environment');
 }
@@ -529,8 +532,15 @@ function readItemFields() {
   draft.favourite = !!$('#item-fav')?.checked;
 }
 
+// An add button next to a text box is off (muted) while the box is empty.
+function syncAddButton(input) {
+  const b = input?.form?.querySelector('[type=submit]');
+  if (b) b.disabled = !input.value.trim();
+}
+
 // Typing a name (with no photo) picks the drawing and colour as you go.
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'wish-q' || e.target.id === 'add-link') syncAddButton(e.target);
   if (e.target.id === 'closet-q') {
     filters = { ...filters, q: e.target.value };
     const pos = e.target.selectionStart;
@@ -1482,6 +1492,7 @@ function wishCard(w) {
         ${site || price ? `<span class="wish-meta">${w.preview?.icon ? `<img class="site-ic" src="${esc(w.preview.icon)}" alt="" referrerpolicy="no-referrer" />` : ''}${esc(site)}${site && price ? ' · ' : ''}${price ? `<b class="price">${esc(formatPrice(price))}</b>` : ''}</span>` : ''}
         ${w.drop ? `<span class="drop-badge">Price dropped · was ${esc(formatPrice({ amount: w.drop.from, currency: cur }))}</span>` : ''}
         ${w.note ? `<small>${esc(w.note)}</small>` : ''}</span></button>
+    <button type="button" class="btn small bought" data-got="${w.id}" aria-label="Bought ${esc(w.name)}">Bought!</button>
     ${w.link ? `<a class="icon-btn out" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer" aria-label="Open in ${esc(site || 'the shop')}">${OUT_SVG}</a>` : ''}
   </div>`;
 }
@@ -1491,7 +1502,7 @@ function renderWish() {
   const gaps = findGaps(state);
   body.innerHTML = `
     <form id="wish-form" class="add-row"><input id="wish-q" type="text" placeholder="Paste a shop link, or type a wish" autocomplete="off" enterkeyhint="done" />
-      <button type="button" class="btn" data-act="wish-paste" aria-label="Paste a link">${CLIP_SVG}</button><button class="btn primary" type="submit" aria-label="Add">＋</button></form>
+      <button type="button" class="btn" data-act="wish-paste" aria-label="Paste a link">${CLIP_SVG}</button><button class="btn primary" type="submit" aria-label="Add" disabled>＋</button></form>
     <div class="wish-cols"><div>
     <h3 class="section">Wishlist</h3>
     ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map(wishCard).join('')}</div>` : empty('No wishes yet.')}</div>
@@ -1533,6 +1544,92 @@ async function addWishFromText(text) {
   return w;
 }
 
+// One Microlink request (only the link is sent), counted against the free daily allowance.
+async function requestPreview(url) {
+  const today = M.todayISO();
+  state.settings.previews = countRequest(state.settings.previews, today);
+  const res = await fetch(previewURL(url));
+  const left = res.headers.get('x-rate-limit-remaining');
+  if (left != null && Number.isFinite(Number(left))) state.settings.previews = { day: today, count: LINK_LIMIT - Number(left) };
+  if (res.status === 429) {
+    state.settings.previews = { day: today, count: LINK_LIMIT };
+    throw new Error('No previews left today.');
+  }
+  const p = parsePreview(await res.json(), url);
+  if (!p) throw new Error('No preview for that link');
+  return p;
+}
+const previewsLeft = () => !DEMO && requestsLeft(state.settings.previews, M.todayISO()) > 0;
+
+// A shop's picture → a photo on this device (straight from the shop, or through the image proxy when the
+// shop doesn't let the app read it). → { photoId, colours } or null (then the drawing is used).
+async function photoFromURL(url) {
+  for (const u of [url, imageProxyURL(url)].filter(Boolean)) {
+    try {
+      const res = await fetch(u, { referrerPolicy: 'no-referrer' });
+      if (!res.ok) continue;
+      const blob = await res.blob();
+      if (!/^image\//.test(blob.type) || blob.size < 2000) continue; // not a picture, or Amazon's 1-pixel blank
+      const { original, w, h } = await importPhoto(blob);
+      if (w < 40 || h < 40) continue;
+      const { thumb, colours } = await renderPhoto(original, null);
+      const photoId = `p${M.newId()}`;
+      await storePhoto(photoId, { original, thumb, cutout: null, w, h });
+      return { photoId, colours };
+    } catch {}
+  }
+  return null;
+}
+
+// A shop link → a new piece for the closet, filled in as far as the link and its preview allow.
+async function addItemFromLink(text) {
+  const raw = String(text || '').trim();
+  const url = extractURL(raw);
+  if (!url) return toast('That doesn\'t look like a link');
+  closeSheet($('#dlg-add'));
+  toast('Reading the link…');
+  let p = amazonPreview(url);
+  let name = cleanShareText(raw) || p?.title || '';
+  if (previewsLeft() && navigator.onLine !== false) {
+    try {
+      const got = await requestPreview(url);
+      p = { ...(p || {}), ...Object.fromEntries(Object.entries(got).filter(([, v]) => v != null && v !== '')) };
+      if (!cleanShareText(raw) && got.title) name = shortTitle(got.title);
+    } catch {}
+    save();
+  }
+  const fresh = { name, credit: { text: p?.site || siteName(url), url } };
+  const k = guessKind(name);
+  if (k) Object.assign(fresh, { kind: k, type: typeOf(k), weather: suggestedWeather(k), moods: suggestedMoods(k) });
+  const c = guessColours(name)[0];
+  if (c) fresh.colour = paletteById(c).hex;
+  const photo = p?.image ? await photoFromURL(p.image) : null;
+  if (photo) Object.assign(fresh, { photoId: photo.photoId, colours: photo.colours, ...(c || !photo.colours[0] ? {} : { colour: photo.colours[0].hex }) });
+  $('#toast').hidden = true;
+  openItem(null, fresh);
+  if (!photo) toast(p?.image ? 'Couldn\'t fetch the picture; the drawing is used' : name ? 'No picture found; the drawing is used' : 'Couldn\'t read that link; fill it in below');
+}
+
+// "Bought!": the wish moves to the closet, with the shop's picture when it can be fetched.
+async function boughtWish(id) {
+  const w = M.findWish(state, id);
+  if (!w) return;
+  const extra = { note: boughtNote(w, prettyDate(M.todayISO()), priceOf(w) ? formatPrice(priceOf(w)) : '') };
+  if (w.link) extra.credit = { text: w.preview?.site || siteName(w.link), url: w.link };
+  const img = !w.photoId && (w.preview?.image || (w.link && isAmazon(w.link) && amazonASIN(w.link) ? amazonImage(amazonASIN(w.link)) : null));
+  if (img) {
+    toast('Moving it to your closet…');
+    const photo = await photoFromURL(img);
+    if (photo) Object.assign(extra, { photoId: photo.photoId, colours: photo.colours });
+  }
+  const it = M.wishToItem(state, id, extra);
+  if (!it) return;
+  save();
+  closeSheet($('#dlg-wish'));
+  render();
+  toast(`${it.name} is in your closet 🎉`, () => { show('closet'); openItem(it.id); }, 'Open');
+}
+
 // One Microlink request (only the link is sent). The answer is kept on the wish, so it isn't asked again.
 async function fetchPreview(w, { quiet = false } = {}) {
   const today = M.todayISO();
@@ -1544,17 +1641,8 @@ async function fetchPreview(w, { quiet = false } = {}) {
     if (!quiet) toast('No previews left today. Add the price by hand.');
     return false;
   }
-  state.settings.previews = countRequest(state.settings.previews, today);
   try {
-    const res = await fetch(previewURL(w.link));
-    const left = res.headers.get('x-rate-limit-remaining');
-    if (left != null && Number.isFinite(Number(left))) state.settings.previews = { day: today, count: LINK_LIMIT - Number(left) };
-    if (res.status === 429) {
-      state.settings.previews = { day: today, count: LINK_LIMIT };
-      throw new Error('No previews left today. Add the price by hand.');
-    }
-    const p = parsePreview(await res.json(), w.link);
-    if (!p) throw new Error('No preview for that link');
+    const p = await requestPreview(w.link);
     const cur = M.findWish(state, w.id);
     if (!cur) return false;
     applyPreview(cur, p);
@@ -1616,7 +1704,7 @@ function renderWishSheet() {
     <label class="field"><span>Note</span><input id="wish-note" type="text" value="${esc(w.note)}" placeholder="Size, colour…" autocomplete="off" /></label>
     ${w.link ? `<p class="muted small">Previews: <a href="https://microlink.io" target="_blank" rel="noopener">Microlink</a>, only the link is sent · ${left} left today</p>` : ''}
   </div>
-  <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="wish-remove">Remove</button><button type="button" class="btn" data-act="wish-got">Got it!</button><button type="button" class="btn primary" data-act="wish-save">Save</button></div>`;
+  <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="wish-remove">Remove</button><button type="button" class="btn" data-act="wish-got">Bought!</button><button type="button" class="btn primary" data-act="wish-save">Save</button></div>`;
   hydrate(d);
 }
 
@@ -1798,6 +1886,11 @@ document.addEventListener('click', async (e) => {
   if (act === 'add') return openAdd();
   if (act === 'add-photo') return pickPhoto();
   if (act === 'add-name') return openItem(null, {});
+  if (act === 'add-link-open') { const f = $('#add-link-form'); f.hidden = false; t.hidden = true; $('#add-link').focus(); return; }
+  if (act === 'add-link-paste') {
+    try { const txt = await navigator.clipboard.readText(); const i = $('#add-link'); i.value = extractURL(txt) || txt; syncAddButton(i); if (extractURL(txt)) return addItemFromLink(txt); } catch { $('#add-link').focus(); toast('Paste the link in the box'); }
+    return;
+  }
   if (act === 'hide-hint') { state.settings.installHintDismissed = true; save(); return renderCloset(); }
   if (act === 'hide-remind') { state.settings.remindHidden = M.todayISO(); save(); return render(); }
 
@@ -2027,11 +2120,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'wish-got' && wishDraft) {
     readWishFields();
     M.updateWish(state, wishDraft.id, wishDraft);
-    const it = M.wishToItem(state, wishDraft.id);
-    save();
-    closeSheet($('#dlg-wish'));
-    renderWish();
-    return toast(`${it.name} moved to your closet 🎉`);
+    return boughtWish(wishDraft.id);
   }
   if (act === 'wish-remove' && wishDraft) {
     const snapshot = JSON.parse(JSON.stringify(state));
@@ -2042,12 +2131,7 @@ document.addEventListener('click', async (e) => {
     if (gone?.photoId && !DEMO) setTimeout(() => { if (!M.usedPhotoIds(state).includes(gone.photoId)) dropPhoto(gone.photoId); }, 7000);
     return toast('Removed', () => { state = snapshot; save(); renderWish(); });
   }
-  if (t.dataset.got) {
-    const it = M.wishToItem(state, t.dataset.got);
-    save();
-    renderWish();
-    return toast(`${it.name} moved to your closet 🎉`);
-  }
+  if (t.dataset.got) { t.disabled = true; return boughtWish(t.dataset.got); }
   if (t.dataset.unwish) {
     const snapshot = JSON.parse(JSON.stringify(state));
     M.removeWish(state, t.dataset.unwish);
@@ -2083,6 +2167,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.id === 'place-form') searchPlace($('#place-q').value);
   if (e.target.id === 'wish-form') addWishFromText($('#wish-q').value);
+  if (e.target.id === 'add-link-form') addItemFromLink($('#add-link').value);
 });
 
 document.addEventListener('keydown', (e) => {
