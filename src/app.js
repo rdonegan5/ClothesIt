@@ -1,24 +1,25 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220209';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220209';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220209';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220209';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220209';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220209';
-import * as M from './model.js?v=202612220209';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220209';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220209';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220209';
-import { findGaps } from './gaps.js?v=202612220209';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220209';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220209';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220209';
-import { createSwipe } from './swipe.js?v=202612220209';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220209';
-import { drawCard, cardFileName } from './share.js?v=202612220209';
-import { demoState } from './demo.js?v=202612220209';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220209';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220209';
+import * as db from './db.js?v=202612220238';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220238';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220238';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220238';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220238';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220238';
+import * as M from './model.js?v=202612220238';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220238';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220238';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220238';
+import { findGaps } from './gaps.js?v=202612220238';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220238';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220238';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220238';
+import { createSwipe } from './swipe.js?v=202612220238';
+import * as F from './filter.js?v=202612220238';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220238';
+import { drawCard, cardFileName } from './share.js?v=202612220238';
+import { demoState } from './demo.js?v=202612220238';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220238';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220238';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,8 +36,6 @@ let outfit = null; // { pieces, why }
 let locks = {};
 let todayMode = 'flat';
 let looksMode = 'book';
-let closetFilter = 'all';
-let closetSearch = '';
 let diaryMonth = null; // { y, m }
 let deck = []; // swipe mode queue
 let swipeCount = 0;
@@ -228,6 +227,7 @@ function render(view = document.body.dataset.view) {
   if (all || view === 'today' || WIDE.matches) renderToday();
   if (all || view === 'looks') renderLooks();
   if (all || view === 'wish') renderWish();
+  renderFilterSide();
   updateLogButtons();
 }
 
@@ -261,20 +261,18 @@ function installHint() {
     <button type="button" class="x" data-act="hide-hint" aria-label="Hide">✕</button></div>`;
 }
 
+const FILTER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
+let filters = F.emptyFilters(); // kept while you switch tabs
+let pickingGoes = false; // "Pick a piece": the next tap in the closet chooses the "goes with" piece
+let editingCombos = false;
+const combos = () => F.cleanCombos(state.settings.savedFilters);
+const setCombos = (list) => { state.settings.savedFilters = list; save(); };
+const itemName = (id) => M.findItem(state, id)?.name || 'a piece';
+const chipLabels = { typeLabel: (v) => TYPES.find((t) => t.id === v)?.label || v, moodLabel: (v) => MOOD_TAGS.find((m) => m.id === v)?.label || v, weatherLabel: (v) => WEATHER_TAGS.find((w) => w.id === v)?.label || v, itemName };
+
 function renderCloset() {
   const body = $('#closet-body');
   const items = state.items;
-  const counts = Object.fromEntries(TYPES.map((t) => [t.id, items.filter((i) => i.type === t.id).length]));
-  const laundry = items.filter((i) => i.laundry).length;
-  const chips = [['all', `All ${items.length || ''}`], ...TYPES.filter((t) => counts[t.id]).map((t) => [t.id, `${t.label} ${counts[t.id]}`])];
-  if (laundry) chips.push(['laundry', `🧺 Laundry ${laundry}`]);
-  if (!chips.some(([id]) => id === closetFilter)) closetFilter = 'all';
-  const q = closetSearch.trim().toLowerCase();
-  const shown = items.filter((i) => {
-    if (closetFilter === 'laundry' ? !i.laundry : closetFilter !== 'all' && i.type !== closetFilter) return false;
-    if (!q) return true;
-    return [i.name, KIND_LABELS[i.kind], nearestColour(i.colour).name, ...i.moods, ...i.weather, ...i.tags].join(' ').toLowerCase().includes(q);
-  });
   // The corner + hides while the closet is empty (remembered, so the next load paints it right away).
   document.documentElement.classList.toggle('closet-empty', !items.length);
   if (!DEMO) try { localStorage.setItem('cb-empty', items.length ? '0' : '1'); } catch {}
@@ -283,21 +281,103 @@ function renderCloset() {
       <p>Add your first piece.</p><a class="link-quiet" href="?demo">or see a sample closet</a>${vineBreak()}</div>`;
     return;
   }
+  if (filters.goes && !M.findItem(state, filters.goes)) filters.goes = null; // that piece was deleted
+  const res = F.applyFilters(state, filters);
+  const n = F.activeCount(filters);
+  const list = combos();
+  const on = F.comboMatching(list, filters);
+  const active = F.activeChips(filters, chipLabels);
   body.innerHTML = `${installHint()}${WIDE.matches ? '' : logReminder()}
     ${DEMO ? '<div class="card hint demo">Sample closet, not saved · <a href="./">Start yours</a></div>' : ''}
-    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Search colour, mood, name…" value="${esc(closetSearch)}" autocomplete="off" /></label>
-    <div class="chips scroll" role="group" aria-label="Show">${chips.map(([id, label]) => `<button type="button" class="chip" data-filter="${id}" aria-pressed="${closetFilter === id}">${esc(label)}</button>`).join('')}</div>
-    <div class="grid">${shown.map(itemCard).join('') || '<p class="muted pad">No matches.</p>'}</div><span class="garland end-garland" aria-hidden="true"></span>`;
+    <div class="find-row"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Name, colour, tag…" value="${esc(filters.q)}" autocomplete="off" enterkeyhint="search" /></label>
+      <button type="button" class="btn filter-btn" data-act="filter" aria-label="Filter${n ? `, ${n} on` : ''}">${FILTER_SVG}<span>Filter</span>${n ? `<b class="count">${n}</b>` : ''}</button></div>
+    ${list.length ? `<div class="chips scroll combos" role="group" aria-label="Saved filters">${list.map((c) => `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">★ ${esc(c.name)}</button>`).join('')}</div>` : ''}
+    ${active.length ? `<div class="active-row">${active.map((c) => `<button type="button" class="chip on" data-unfilter="${c.group}|${esc(c.value)}" aria-label="Remove ${esc(c.label)}">${c.group === 'colour' ? `<i class="dot" style="background:${paletteById(c.value)?.hex}"></i>` : ''}${esc(c.label)}<span aria-hidden="true">✕</span></button>`).join('')}<button type="button" class="link" data-act="filter-clear">Clear all</button></div>` : ''}
+    ${pickingGoes ? '<div class="card hint pick-hint">Tap a piece to see what goes with it. <button type="button" class="link" data-act="goes-cancel">Cancel</button></div>' : ''}
+    ${!F.isEmpty(filters) ? `<p class="muted small result-count">${res.items.length} piece${res.items.length === 1 ? '' : 's'}${res.base ? ', best match first' : ''}</p>` : ''}
+    ${res.items.length || res.base
+      ? `<div class="grid">${res.base ? itemCard(res.base, 'is-base') : ''}${res.items.map((i) => itemCard(i)).join('')}</div>${res.items.length ? '' : empty('Nothing goes with it yet.', '<button type="button" class="btn small" data-act="filter-clear">Clear filters</button>')}`
+      : empty('Nothing matches.', '<button type="button" class="btn small" data-act="filter-clear">Clear filters</button>')}
+    <span class="garland end-garland" aria-hidden="true"></span>`;
   hydrate(body);
+}
+
+// One panel of filter choices: in a bottom sheet on phones, docked in the sidebar on PC.
+function filterPanel() {
+  const f = filters;
+  const count = (g, v) => F.countFor(state, f, g, v);
+  const chip = (g, v, label, extra = '') => {
+    const pressed = g === 'goes' ? f.goes === v : f[g].includes(v);
+    const c = count(g, v);
+    return `<button type="button" class="chip" data-f="${g}|${esc(v)}" aria-pressed="${pressed}" ${!c && !pressed ? 'data-zero' : ''}>${extra}${esc(label)}<small>${c}</small></button>`;
+  };
+  const group = (title, inner) => `<div class="f-group"><h3>${title}</h3><div class="chips wrap">${inner}</div></div>`;
+  const types = TYPES.filter((t) => state.items.some((i) => i.type === t.id));
+  const list = combos();
+  const on = F.comboMatching(list, f);
+  const saved = `<div class="f-group"><h3>Saved${list.length ? ` <button type="button" class="link small" data-act="combos-edit">${editingCombos ? 'Done' : 'Edit'}</button>` : ''}</h3>
+    <div class="chips wrap">${list.map((c) => editingCombos
+      ? `<span class="combo-edit"><button type="button" class="chip" data-act="combo-rename" data-id="${c.id}" aria-label="Rename ${esc(c.name)}">✎ ${esc(c.name)}</button><button type="button" class="x small" data-act="combo-delete" data-id="${c.id}" aria-label="Delete ${esc(c.name)}">✕</button></span>`
+      : `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">★ ${esc(c.name)}</button>`).join('')}
+    ${F.activeCount(f) && !on ? '<button type="button" class="chip add" data-act="combo-save">＋ Save these</button>' : ''}${!list.length && !F.activeCount(f) ? '<p class="muted small">Pick some filters, then save them here.</p>' : ''}</div></div>`;
+  const goes = f.goes
+    ? `<button type="button" class="chip" data-f="goes|${f.goes}" aria-pressed="true">${esc(itemName(f.goes))}<span aria-hidden="true"> ✕</span></button>`
+    : '<button type="button" class="chip add" data-act="goes-pick">Pick a piece…</button>';
+  return `${saved}
+    ${group('Type', types.map((t) => chip('type', t.id, t.label)).join(''))}
+    <div class="f-group"><h3>Colour</h3><div class="swatches f-sw">${F.closetColours(state.items).map((c) => `<button type="button" class="sw" data-f="colour|${c.id}" style="--c:${c.hex}" aria-pressed="${f.colour.includes(c.id)}" title="${esc(c.name)}" aria-label="${esc(c.name)}"><i></i><small>${esc(c.name)}</small></button>`).join('')}</div></div>
+    ${group('Season & weather', WEATHER_TAGS.map((w) => chip('weather', w.id, w.label, `${w.emoji} `)).join(''))}
+    ${group('Mood & occasion', MOOD_TAGS.map((m) => chip('mood', m.id, m.label, `${m.emoji} `)).join(''))}
+    ${group('Status', F.STATUS.map((s) => chip('status', s.id, s.label, s.id === 'fav' ? '♥ ' : s.id === 'laundry' ? '🧺 ' : '')).join(''))}
+    ${group('Worn', F.WORN.map((w) => chip('worn', w.id, w.label)).join(''))}
+    ${group('Goes with', goes)}`;
+}
+
+function renderFilterSheet() {
+  const d = $('#dlg-filter');
+  if (!d.open) return;
+  const n = F.applyFilters(state, filters).items.length;
+  d.innerHTML = `<div class="sheet-head"><h2>Filter</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body f-panel">${filterPanel()}</div>
+    <div class="sheet-foot"><button type="button" class="btn ghost" data-act="filter-clear" ${F.activeCount(filters) ? '' : 'disabled'}>Clear all</button><button type="button" class="btn primary" data-act="filter-show">Show ${n}</button></div>`;
+}
+
+function renderFilterSide() {
+  const el = $('#side-filter');
+  if (!el) return;
+  if (!WIDE.matches || !state.items.length) { el.innerHTML = ''; return; }
+  const n = F.applyFilters(state, filters).items.length;
+  el.innerHTML = `<div class="f-head"><b>Filter</b><span class="muted small">${n} piece${n === 1 ? '' : 's'}</span>${F.activeCount(filters) ? '<button type="button" class="link small" data-act="filter-clear">Clear all</button>' : ''}</div><div class="f-panel">${filterPanel()}</div>`;
+}
+
+// After any filter change: the closet, and whichever panel is showing.
+function refreshFilters() {
+  renderCloset();
+  renderFilterSheet();
+  renderFilterSide();
+}
+
+function openFilter() {
+  if (WIDE.matches) { $('#side-filter')?.scrollIntoView({ block: 'nearest' }); return; }
+  const d = $('#dlg-filter');
+  openSheet(d);
+  renderFilterSheet();
+}
+
+function startGoesPick() {
+  pickingGoes = true;
+  closeSheet($('#dlg-filter'));
+  show('closet');
+  renderCloset();
 }
 
 // An empty screen: one short line, at most one action.
 const empty = (line, action = '') => `<div class="empty"><p>${line}</p>${action}${vineBreak()}</div>`;
 
-function itemCard(i) {
+function itemCard(i, extra = '') {
   const dots = (i.colours.length ? i.colours.slice(0, 3).map((c) => c.hex) : [i.colour]).map((h) => `<i style="background:${h}"></i>`).join('');
-  return `<button type="button" class="item ${i.laundry ? 'is-laundry' : ''}" data-item="${i.id}">
-    <span class="frame">${pic(i)}${i.favourite ? '<span class="fav" aria-label="Favourite">♥</span>' : ''}${i.laundry ? '<span class="badge">🧺 laundry</span>' : ''}</span>
+  return `<button type="button" class="item ${i.laundry ? 'is-laundry' : ''} ${extra}" data-item="${i.id}">
+    <span class="frame">${pic(i)}<span class="fav-btn ${i.favourite ? 'on' : ''}" data-fav="${i.id}" role="switch" aria-checked="${i.favourite}" aria-label="Favourite">${i.favourite ? '♥' : '♡'}</span>${i.laundry ? '<span class="badge">🧺 in the wash</span>' : ''}${extra === 'is-base' ? '<span class="badge base">Matching this</span>' : ''}</span>
     <span class="name">${esc(i.name)}</span>
     <span class="meta"><span class="dots">${dots}</span>${esc(KIND_LABELS[i.kind] || '')}</span></button>`;
 }
@@ -410,7 +490,7 @@ function renderItemSheet() {
       <label class="toggle"><input type="checkbox" id="item-fav" ${it.favourite ? 'checked' : ''}/><span>♥ Favourite</span></label>
     </div>
     <label class="field"><span>Notes</span><textarea id="item-notes" rows="2" placeholder="Size, where it's from, how to wash it…">${esc(it.notes)}</textarea></label>
-    ${it.id ? `<p class="muted small">Worn ${worn} time${worn === 1 ? '' : 's'}${last ? `, last on ${prettyDate(last)}` : ''}.</p>` : ''}
+    ${it.id ? `<p class="muted small">Worn ${worn} time${worn === 1 ? '' : 's'}${last ? `, last on ${prettyDate(last)}` : ''}. <button type="button" class="link" data-act="goes-this">What goes with this?</button></p>` : ''}
   </div>
   <div class="sheet-foot">
     ${it.id ? '<button type="button" class="btn ghost danger" data-act="delete-item">Delete</button>' : '<span></span>'}
@@ -432,12 +512,13 @@ function readItemFields() {
 // Typing a name (with no photo) picks the drawing and colour as you go.
 document.addEventListener('input', (e) => {
   if (e.target.id === 'closet-q') {
-    closetSearch = e.target.value;
+    filters = { ...filters, q: e.target.value };
     const pos = e.target.selectionStart;
     renderCloset();
+    renderFilterSide();
     const q = $('#closet-q');
     q.focus();
-    q.setSelectionRange(pos, pos);
+    try { q.setSelectionRange(pos, pos); } catch {}
   }
 });
 document.addEventListener('change', async (e) => {
@@ -455,6 +536,7 @@ document.addEventListener('change', async (e) => {
       draft.kind = k;
       draft.type = typeOf(k);
       if (!draft.weather.length) draft.weather = suggestedWeather(k);
+      if (!draft.moods?.length) draft.moods = suggestedMoods(k);
     }
     if (c) draft.colour = paletteById(c).hex;
     if (k || c || p) renderItemSheet();
@@ -1635,6 +1717,12 @@ for (const d of $$('dialog.sheet')) {
 
 // ---------- One click handler ----------
 document.addEventListener('click', async (e) => {
+  const fav = e.target.closest('[data-fav]');
+  if (fav) {
+    const it = M.findItem(state, fav.dataset.fav);
+    if (it) { M.updateItem(state, it.id, { favourite: !it.favourite }); save(); refreshFilters(); }
+    return;
+  }
   const t = e.target.closest('button, a[data-act]');
   if (!t) return;
   const act = t.dataset.act;
@@ -1642,7 +1730,34 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.view) return show(t.dataset.view);
 
   // Closet
-  if (t.dataset.filter) { closetFilter = t.dataset.filter; return renderCloset(); }
+  if (t.dataset.f) { const [g, ...v] = t.dataset.f.split('|'); filters = F.toggle(filters, g, v.join('|')); return refreshFilters(); }
+  if (t.dataset.unfilter) { const [g, ...v] = t.dataset.unfilter.split('|'); filters = F.toggle(filters, g, v.join('|')); return refreshFilters(); }
+  if (t.dataset.combo) { filters = F.comboMatching(combos(), filters) === t.dataset.combo ? { ...F.emptyFilters(), q: filters.q } : F.useCombo(combos(), t.dataset.combo, filters); return refreshFilters(); }
+  if (act === 'filter') return openFilter();
+  if (act === 'filter-show') return closeSheet($('#dlg-filter'));
+  if (act === 'filter-clear') { filters = F.emptyFilters(); pickingGoes = false; return refreshFilters(); }
+  if (act === 'goes-pick') return startGoesPick();
+  if (act === 'goes-cancel') { pickingGoes = false; return renderCloset(); }
+  if (act === 'goes-this' && draft?.id) { const id = draft.id; saveItem(); if (!draft) { filters = { ...F.toggle(F.emptyFilters(), 'goes', id), q: '' }; show('closet'); refreshFilters(); } return; }
+  if (act === 'combos-edit') { editingCombos = !editingCombos; return refreshFilters(); }
+  if (act === 'combo-save') {
+    const name = prompt('Name these filters', '');
+    if (name && name.trim()) { setCombos(F.saveCombo(combos(), name, filters)); toast(`Saved “${name.trim()}”`); }
+    return refreshFilters();
+  }
+  if (act === 'combo-rename') {
+    const c = combos().find((x) => x.id === t.dataset.id);
+    const name = c && prompt('Rename', c.name);
+    if (name && name.trim()) setCombos(F.renameCombo(combos(), c.id, name));
+    return refreshFilters();
+  }
+  if (act === 'combo-delete') {
+    const before = combos();
+    setCombos(F.deleteCombo(before, t.dataset.id));
+    toast('Deleted', () => { setCombos(before); refreshFilters(); });
+    return refreshFilters();
+  }
+  if (t.dataset.item && pickingGoes) { pickingGoes = false; filters = F.toggle({ ...filters, goes: null }, 'goes', t.dataset.item); return refreshFilters(); }
   if (t.dataset.item) return openItem(t.dataset.item);
   if (act === 'add') return openAdd();
   if (act === 'add-photo') return pickPhoto();
@@ -1976,6 +2091,8 @@ function keepScroll(fn) {
 }
 render = keepScroll(render);
 renderCloset = keepScroll(renderCloset);
+renderFilterSheet = keepScroll(renderFilterSheet);
+renderFilterSide = keepScroll(renderFilterSide);
 renderToday = keepScroll(renderToday);
 renderLooks = keepScroll(renderLooks);
 renderWish = keepScroll(renderWish);

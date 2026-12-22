@@ -1,9 +1,9 @@
 // Everything ClothesIt keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220209';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612220209';
-import { PATTERNS } from './icons.js?v=202612220209';
-import { cleanArrange } from './layout.js?v=202612220209';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612220238';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612220238';
+import { PATTERNS } from './icons.js?v=202612220238';
+import { cleanArrange } from './layout.js?v=202612220238';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -100,6 +100,7 @@ export function itemFromName(name, overrides = {}) {
     pattern,
     colour2: pattern !== 'plain' && ids[1] ? paletteById(ids[1])?.hex || null : null,
     weather: suggestedWeather(kind),
+    moods: suggestedMoods(kind),
     ...overrides,
   };
 }

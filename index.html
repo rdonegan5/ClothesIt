@@ -12,10 +12,10 @@
     <title>ClothesIt: your cozy closet and outfit maker</title>
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
     <script>try{if(localStorage.getItem('cb-empty')==='1'&&!/[?&]demo/.test(location.search))document.documentElement.classList.add('closet-empty')}catch(e){}</script>
-    <link rel="stylesheet" href="style.css?v=202612220209" />
+    <link rel="stylesheet" href="style.css?v=202612220238" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612220209" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612220238" type="image/svg+xml" />
   </head>
   <body data-view="closet">
     <div class="corner tl" aria-hidden="true"></div>
@@ -91,11 +91,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" /></svg>
         <span>Wishlist</span>
       </button>
+      <div id="side-filter" class="side-filter wide-only" aria-label="Filter the closet"></div>
       <button type="button" class="side-settings wide-only" data-act="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.23 10.41L21.47 10.42L21.47 13.58L19.23 13.59A7.4 7.4 0 0 1 18.23 15.99L19.81 17.58L17.58 19.81L15.99 18.23A7.4 7.4 0 0 1 13.59 19.23L13.58 21.47L10.42 21.47L10.41 19.23A7.4 7.4 0 0 1 8.01 18.23L6.42 19.81L4.19 17.58L5.77 15.99A7.4 7.4 0 0 1 4.77 13.59L2.53 13.58L2.53 10.42L4.77 10.41A7.4 7.4 0 0 1 5.77 8.01L4.19 6.42L6.42 4.19L8.01 5.77A7.4 7.4 0 0 1 10.41 4.77L10.42 2.53L13.58 2.53L13.59 4.77A7.4 7.4 0 0 1 15.99 5.77L17.58 4.19L19.81 6.42L18.23 8.01A7.4 7.4 0 0 1 19.23 10.41Z" /><circle cx="12" cy="12" r="3.1" /></svg><span>Settings</span></button>
     </nav>
 
     <dialog id="dlg-add" class="sheet" aria-label="Add clothes"></dialog>
     <dialog id="dlg-item" class="sheet tall" aria-label="Clothing item"></dialog>
+    <dialog id="dlg-filter" class="sheet tall" aria-label="Filter"></dialog>
     <dialog id="dlg-crop" class="sheet tall" aria-label="Crop photo"></dialog>
     <dialog id="dlg-look" class="sheet tall" aria-label="Saved look"></dialog>
     <dialog id="dlg-day" class="sheet tall" aria-label="Diary day"></dialog>
@@ -109,6 +111,6 @@
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612220209"></script>
+    <script type="module" src="src/app.js?v=202612220238"></script>
   </body>
 </html>

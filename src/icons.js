@@ -1,7 +1,7 @@
 // Soft hand-drawn line icons for clothes without a photo, tinted to the item's colour.
 // Each icon is an outline (filled with the colour, printed a little off-register like a riso print)
 // plus detail lines. A gentle wobble filter makes the lines look drawn by hand.
-import { mix, luminance, paletteById } from './colour.js?v=202612220209';
+import { mix, luminance, paletteById } from './colour.js?v=202612220238';
 
 // 64×64 drawings. `o` is the outline, `d` the details, `dots` small buttons [x, y].
 const SHAPES = {
@@ -42,6 +42,11 @@ const SHAPES = {
   leggings: {
     o: 'M20 8 L44 8 Q45 32 42 57.5 L35 57.5 Q34 38 32 24 Q30 38 29 57.5 L22 57.5 Q19 32 20 8 Z',
     d: 'M19.8 13 L44.2 13',
+  },
+  // Relaxed legs, a gathered elastic waist with a drawstring, cuffed ankles.
+  sweatpants: {
+    o: 'M18 8 L46 8 Q49.5 30 48.5 51.5 Q49.5 55 47.5 57.5 L37 57.5 Q35.2 55 36.2 51.5 Q35 38 32 25 Q29 38 27.8 51.5 Q28.8 55 27 57.5 L16.5 57.5 Q14.5 55 15.5 51.5 Q14.5 30 18 8 Z',
+    d: 'M17.6 14 L46.4 14 M21 8.5 L21 13.5 M25.5 8.5 L25.5 13.5 M38.5 8.5 L38.5 13.5 M43 8.5 L43 13.5 M30.5 14 Q30 19 28 22.5 M33.5 14 Q34 19 36 22.5 M15.6 51.5 L27.8 51.5 M36.2 51.5 L48.4 51.5 M19.5 17.5 Q21 23 25.5 23.5',
   },
   skirt: {
     o: 'M22 10 L42 10 Q48 30 54.5 49.5 Q32 56 9.5 49.5 Q16 30 22 10 Z',

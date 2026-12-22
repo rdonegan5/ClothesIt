@@ -1,8 +1,8 @@
 // Photos in the browser: load what the camera gave, keep a scaled copy as taken, make the cropped
 // thumbnail and the optional cut-out. Everything happens on the phone; nothing is uploaded.
-import { cropPixels } from './crop.js?v=202612220209';
-import { extractColours } from './colour.js?v=202612220209';
-import { backgroundMask, keptShare } from './cutout.js?v=202612220209';
+import { cropPixels } from './crop.js?v=202612220238';
+import { extractColours } from './colour.js?v=202612220238';
+import { backgroundMask, keptShare } from './cutout.js?v=202612220238';
 
 const ORIGINAL_MAX = 1600; // long side kept "as taken" (a 12 MP photo would fill the phone fast)
 const THUMB_MAX = 520;

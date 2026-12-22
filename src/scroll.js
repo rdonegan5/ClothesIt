@@ -4,7 +4,7 @@
 // Pure on purpose: the app passes in { key, el } pairs, so this is tested without a browser.
 
 // What scrolls: the phone pager, each page, open sheets (and their bodies), sideways chip rows.
-export const SCROLLERS = 'main, .view, dialog[open], dialog[open] .sheet-body, .chips.scroll, .slot-strip, .find-grid';
+export const SCROLLERS = 'main, .view, dialog[open], dialog[open] .sheet-body, .chips.scroll, .slot-strip, .find-grid, #side-filter';
 
 // A key that survives a redraw: the owner (page or sheet id), the element's id or class, and its
 // position among same-looking elements in that owner.

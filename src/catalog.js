@@ -3,7 +3,7 @@
 
 export const TYPES = [
   { id: 'top', label: 'Tops', one: 'Top', kinds: ['tshirt', 'blouse', 'tank', 'croptop', 'sweater', 'hoodie', 'cardigan', 'vest'] },
-  { id: 'bottom', label: 'Bottoms', one: 'Bottom', kinds: ['jeans', 'trousers', 'skirt', 'shorts', 'leggings'] },
+  { id: 'bottom', label: 'Bottoms', one: 'Bottom', kinds: ['jeans', 'trousers', 'sweatpants', 'skirt', 'shorts', 'leggings'] },
   { id: 'dress', label: 'Dresses', one: 'Dress', kinds: ['dress', 'longdress', 'jumpsuit'] },
   { id: 'shoes', label: 'Shoes', one: 'Shoes', kinds: ['sneakers', 'heels', 'boots', 'flats', 'loafers', 'sandals'] },
   { id: 'outerwear', label: 'Outerwear', one: 'Outerwear', kinds: ['coat', 'jacket', 'blazer', 'puffer'] },
@@ -15,7 +15,7 @@ export const TYPE_IDS = TYPES.map((t) => t.id);
 
 export const KIND_LABELS = {
   tshirt: 'T-shirt', blouse: 'Blouse', tank: 'Tank top', sweater: 'Sweater', hoodie: 'Hoodie', cardigan: 'Cardigan', croptop: 'Crop top', vest: 'Vest',
-  jeans: 'Jeans', trousers: 'Trousers', skirt: 'Skirt', shorts: 'Shorts', leggings: 'Leggings',
+  jeans: 'Jeans', trousers: 'Trousers', sweatpants: 'Sweatpants', skirt: 'Skirt', shorts: 'Shorts', leggings: 'Leggings',
   dress: 'Dress', longdress: 'Maxi dress', jumpsuit: 'Jumpsuit',
   sneakers: 'Sneakers', heels: 'Heels', boots: 'Boots', flats: 'Flats', loafers: 'Loafers', sandals: 'Sandals',
   coat: 'Coat', jacket: 'Jacket', blazer: 'Blazer', puffer: 'Puffer',
@@ -59,9 +59,12 @@ const KIND_WORDS = [
   ['maxi dress', 'longdress'], ['maxi', 'longdress'], ['gown', 'longdress'], ['sundress', 'dress'], ['dress', 'dress'], ['jumpsuit', 'jumpsuit'], ['romper', 'jumpsuit'], ['playsuit', 'jumpsuit'], ['overalls', 'jumpsuit'], ['dungarees', 'jumpsuit'],
   ['t-shirt', 'tshirt'], ['tshirt', 'tshirt'], ['tee', 'tshirt'], ['crop top', 'croptop'], ['cropped tee', 'croptop'], ['sweater vest', 'vest'], ['waistcoat', 'vest'], ['puffer vest', 'puffer'], ['vest', 'vest'], ['camisole', 'tank'], ['cami', 'tank'], ['tank', 'tank'],
   ['blouse', 'blouse'], ['shirt', 'blouse'], ['button', 'blouse'], ['top', 'tshirt'], ['bodysuit', 'tank'],
-  ['sweatshirt', 'hoodie'], ['hoodie', 'hoodie'], ['cardigan', 'cardigan'], ['cardi', 'cardigan'], ['sweater', 'sweater'], ['jumper', 'sweater'], ['knit', 'sweater'], ['pullover', 'sweater'], ['turtleneck', 'sweater'],
-  ['jeans', 'jeans'], ['denim', 'jeans'], ['trousers', 'trousers'], ['pants', 'trousers'], ['slacks', 'trousers'], ['joggers', 'trousers'], ['sweatpants', 'trousers'],
-  ['skirt', 'skirt'], ['shorts', 'shorts'], ['leggings', 'leggings'], ['tights', 'leggings'],
+  ['sweatshirt', 'hoodie'], ['sweat shirt', 'hoodie'], ['crewneck', 'hoodie'], ['hoodie', 'hoodie'], ['cardigan', 'cardigan'], ['cardi', 'cardigan'], ['sweater', 'sweater'], ['jumper', 'sweater'], ['knit', 'sweater'], ['pullover', 'sweater'], ['turtleneck', 'sweater'],
+  ['jeans', 'jeans'], ['denim', 'jeans'], ['shorts', 'shorts'],
+  // Sweats before "pants", so "track pants" is sweatpants, and after shorts, so "sweat shorts" stay shorts.
+  ['sweatpants', 'sweatpants'], ['sweat pants', 'sweatpants'], ['jogger', 'sweatpants'], ['jogging bottom', 'sweatpants'], ['trackpants', 'sweatpants'], ['track pants', 'sweatpants'], ['trackies', 'sweatpants'], ['tracksuit bottom', 'sweatpants'], ['sweat', 'sweatpants'],
+  ['trousers', 'trousers'], ['pants', 'trousers'], ['slacks', 'trousers'],
+  ['skirt', 'skirt'], ['leggings', 'leggings'], ['tights', 'leggings'],
   ['sneakers', 'sneakers'], ['trainers', 'sneakers'], ['runners', 'sneakers'], ['heels', 'heels'], ['pumps', 'heels'], ['stilettos', 'heels'], ['wedges', 'heels'],
   ['boots', 'boots'], ['booties', 'boots'], ['boot', 'boots'], ['uggs', 'boots'], ['loafers', 'loafers'], ['flats', 'flats'], ['mary janes', 'flats'], ['ballet', 'flats'],
   ['sandals', 'sandals'], ['slides', 'sandals'], ['flip flops', 'sandals'],
@@ -104,11 +107,31 @@ export function guessPattern(name) {
 export function suggestedWeather(kind) {
   switch (kind) {
     case 'tank': case 'croptop': case 'shorts': case 'sandals': case 'hat': case 'cap': case 'sunglasses': return ['summer'];
-    case 'sweater': case 'hoodie': case 'cardigan': return ['autumn', 'winter'];
+    case 'sweater': case 'hoodie': case 'cardigan': case 'sweatpants': return ['autumn', 'winter'];
     case 'puffer': case 'beanie': case 'scarf': return ['winter'];
     case 'coat': return ['autumn', 'winter', 'rainy'];
     case 'boots': return ['autumn', 'winter', 'rainy'];
     case 'jacket': case 'blazer': case 'vest': return ['spring', 'autumn'];
     default: return [];
   }
+}
+
+// Moods a kind implies when the item has none of its own (offered when added by name, used by the
+// generator and the Mood filter). Only kinds with a clear feel are listed.
+export const KIND_MOODS = { sweatpants: ['cozy', 'lounge'], hoodie: ['cozy', 'casual'] };
+export const suggestedMoods = (kind) => [...(KIND_MOODS[kind] || [])];
+// An item's moods: its own, or the ones its kind implies.
+export const moodsOf = (item) => (item.moods?.length ? item.moods : KIND_MOODS[item.kind] || []);
+// An item's weather: its own tags, or the ones its kind suggests.
+export const weatherOf = (item) => (item.weather?.length ? item.weather : suggestedWeather(item.kind));
+
+// Kinds that look right (or wrong) together, beyond colour: sweatpants with a hoodie and sneakers, not with heels.
+const GOOD_WITH = { sweatpants: ['hoodie', 'sweater', 'tshirt', 'cardigan', 'croptop', 'tank', 'sneakers', 'puffer', 'beanie', 'cap', 'tote', 'backpack', 'scarf'] };
+const BAD_WITH = { sweatpants: ['heels', 'blazer', 'blouse', 'loafers', 'vest', 'sandals'] };
+const BEST_WITH = { sweatpants: ['hoodie', 'sweater', 'sneakers'] }; // the classic: a hoodie or sweatshirt and sneakers
+export function pairStyle(a, b) {
+  if (BEST_WITH[a]?.includes(b) || BEST_WITH[b]?.includes(a)) return 1.25;
+  if (GOOD_WITH[a]?.includes(b) || GOOD_WITH[b]?.includes(a)) return 1.12;
+  if (BAD_WITH[a]?.includes(b) || BAD_WITH[b]?.includes(a)) return 0.6;
+  return 1;
 }

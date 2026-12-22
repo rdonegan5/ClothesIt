@@ -2,8 +2,9 @@
 // outer, top, bottom, dress, shoes, bag, accessory (a dress replaces top + bottom).
 // Each piece is scored on its own (weather, mood, recently worn, favourite), the whole on colour
 // harmony and swipe ratings; the generator tries many combinations and keeps a good one at random.
-import { outfitHarmony } from './colour.js?v=202612220209';
-import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220209';
+import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612220238';
+import { pairStyle, KIND_MOODS } from './catalog.js?v=202612220238';
+import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612220238';
 
 export const SLOTS = ['outer', 'top', 'bottom', 'dress', 'shoes', 'bag', 'accessory'];
 export const SLOT_LABEL = { outer: 'Layer', top: 'Top', bottom: 'Bottom', dress: 'Dress', shoes: 'Shoes', bag: 'Bag', accessory: 'Extra' };
@@ -29,7 +30,7 @@ export function weatherFit(item, weather) {
   if (seasons.length) fit = seasons.some((s) => weather.seasons.includes(s)) ? 1.15 : 0;
   if (weather.rain && item.weather.includes('rainy')) fit = Math.max(fit, 0.6) * 1.2;
   // Hot days: no heavy layers even if untagged; cold days: no sandals or tanks.
-  if (weather.bucket === 'hot' && ['puffer', 'coat', 'sweater', 'hoodie', 'boots', 'beanie', 'scarf'].includes(item.kind)) fit = Math.min(fit, 0.05);
+  if (weather.bucket === 'hot' && ['puffer', 'coat', 'sweater', 'hoodie', 'sweatpants', 'boots', 'beanie', 'scarf'].includes(item.kind)) fit = Math.min(fit, 0.05);
   if (weather.bucket === 'cold' && ['sandals', 'tank', 'shorts', 'sunglasses', 'hat'].includes(item.kind) && !seasons.length) fit = Math.min(fit, 0.1);
   return fit;
 }
@@ -37,7 +38,11 @@ export function weatherFit(item, weather) {
 export function moodFit(item, mood) {
   if (!mood) return 1;
   if (item.moods.includes(mood) || item.tags.includes(mood)) return 1.4;
-  return item.moods.length ? 0.45 : 0.8;
+  if (item.moods.length) return 0.45;
+  // Untagged: what its kind implies (sweatpants are cozy/lounge, not a date-night piece).
+  const implied = KIND_MOODS[item.kind];
+  if (implied) return implied.includes(mood) ? 1.25 : ['work', 'date', 'party', 'chic'].includes(mood) ? 0.5 : 0.8;
+  return 0.8;
 }
 
 export function recentFit(item, worn, today) {
@@ -62,13 +67,38 @@ function ratingFit(ids, ratings) {
   return Math.max(0.4, Math.min(1.6, 1 + sum * 0.06));
 }
 
+// Do the kinds look right together (sweatpants + hoodie yes, sweatpants + heels no)? 0.4..1.4.
+export function styleFit(items) {
+  let f = 1;
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) f *= pairStyle(items[i].kind, items[j].kind);
+  return Math.max(0.4, Math.min(1.4, f));
+}
+
+// Can two items be worn in one outfit? (Not two of the same slot; a dress takes the top's and bottom's place.)
+export function canPair(a, b) {
+  const sa = slotOf(a), sb = slotOf(b);
+  if (a.id === b.id || sa === sb) return false;
+  if ((sa === 'dress' && (sb === 'top' || sb === 'bottom')) || (sb === 'dress' && (sa === 'top' || sa === 'bottom'))) return false;
+  return true;
+}
+
+// How well one item goes with another, by the same rules as the generator: colour harmony, kind style,
+// and your swipe ratings for the pair. 0 when they can't be worn together. ~0.6 and up reads as "goes".
+export function goesWith(a, b, ratings = {}) {
+  if (!canPair(a, b)) return 0;
+  const r = Math.max(0.6, Math.min(1.4, 1 + (ratings[pairKey(a.id, b.id)] || 0) * 0.08));
+  // Two neutrals (grey on grey) is a look on its own here, as good as a neutral with a colour.
+  const h = isNeutral(a.colour) && isNeutral(b.colour) ? 0.95 : harmony(a.colour, b.colour);
+  return h * pairStyle(a.kind, b.kind) * r;
+}
+
 // The whole outfit's score (higher is better).
 export function outfitScore(pieces, byId, ctx) {
   const items = Object.values(pieces).map((id) => byId.get(id)).filter(Boolean);
   if (!items.length) return 0;
   const own = items.reduce((p, it) => p * Math.max(0.01, itemScore(it, ctx)), 1) ** (1 / items.length);
   const colours = outfitHarmony(items.map((it) => it.colour));
-  return own * colours ** 1.5 * ratingFit(items.map((i) => i.id), ctx.ratings || {});
+  return own * colours ** 1.5 * styleFit(items) * ratingFit(items.map((i) => i.id), ctx.ratings || {});
 }
 
 export function makeContext(state, { weather = null, mood = null, today = todayISO(), seed } = {}) {
