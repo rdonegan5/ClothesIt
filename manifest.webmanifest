@@ -1,6 +1,6 @@
 {
-  "name": "ClothingBook",
-  "short_name": "ClothingBook",
+  "name": "ClothesIt",
+  "short_name": "ClothesIt",
   "description": "Your cozy closet and outfit maker.",
   "id": "./",
   "start_url": "./",

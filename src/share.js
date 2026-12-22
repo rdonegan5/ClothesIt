@@ -1,6 +1,6 @@
 // "Share a look": an outfit (or a logged day with its mirror photo) drawn as a pretty card picture.
 // The plan (where things go) is pure and tested; drawCard paints it on a canvas in the browser.
-import { BOARD_H } from './layout.js?v=202612212341';
+import { BOARD_H } from './layout.js?v=202612220046';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350; // 4:5, the shape phones and Instagram show best
@@ -41,7 +41,7 @@ export function boxRect(box, board) {
 export function cardFileName(title, date = new Date()) {
   const slug = String(title || 'look').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'look';
   const d = typeof date === 'string' ? date : date.toISOString().slice(0, 10);
-  return `clothingbook-${slug}-${d}.png`;
+  return `clothesit-${slug}-${d}.png`;
 }
 
 // ---- Drawing (browser only) ----
@@ -184,6 +184,6 @@ export function drawCard(canvas, { title, sub = '', pieces = [], photo = null, c
   if (garland) g.drawImage(garland, CARD_W / 2 - 170, plan.footY - 88, 340, 58);
   g.fillStyle = '#c2475f';
   g.font = `italic 600 34px ${serif}`;
-  g.fillText('ClothingBook', CARD_W / 2, plan.footY);
+  g.fillText('ClothesIt', CARD_W / 2, plan.footY);
   return canvas;
 }

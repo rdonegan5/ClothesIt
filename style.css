@@ -1,4 +1,4 @@
-/* ClothingBook: cozy, soft and airy. Warm beige paper, blush → rose → red, floral corners. */
+/* ClothesIt: cozy, soft and airy. Warm beige paper, blush → rose → red, floral corners. */
 :root {
   --paper: #f8efe5;
   --paper-2: #f2e4d5;
@@ -544,22 +544,23 @@ html[data-btn] .item .frame, html[data-btn] .card, html[data-btn] .look-card, ht
 html[data-btn] .seg button[aria-pressed='true'], html[data-btn] .tabs button[aria-current], html[data-btn] .type[aria-pressed='true'], html[data-btn] .pick[aria-pressed='true'], html[data-btn] .drop-badge { margin-bottom: 0; }
 html[data-btn] .btn:active, html[data-btn] .chip:active, html[data-btn] .icon-btn:active, html[data-btn] .log-btn:active, html[data-btn] .x:active, html[data-btn] .round:active, html[data-btn] .fab:active, html[data-btn] .big-add:active, html[data-btn] .item:active .frame, html[data-btn] .slot-ctl button:active { transform: scale(0.97); }
 
-/* 1. Soft & elegant: flat paper, a thin rose outline, a whisper of shadow. */
+/* 1. Soft & elegant (the default since round 4, with the stitched style's rounded squares):
+   flat paper, a thin rose outline, a whisper of shadow. */
 html[data-btn='soft'] { --shadow: 0 1px 2px rgba(120, 70, 60, 0.08); }
 html[data-btn='soft'] .btn, html[data-btn='soft'] .chip, html[data-btn='soft'] .icon-btn, html[data-btn='soft'] .log-btn, html[data-btn='soft'] .x, html[data-btn='soft'] .round, html[data-btn='soft'] .slot-ctl button, html[data-btn='soft'] .list-btn {
   border-width: 1px; border-color: #e8c3c9; box-shadow: 0 1px 2px rgba(120, 70, 60, 0.07); background: #fffcf9; }
-html[data-btn='soft'] .btn, html[data-btn='soft'] .log-btn { border-radius: 999px; font-weight: 650; letter-spacing: 0.2px; }
-html[data-btn='soft'] .chip { border-radius: 999px; font-weight: 600; }
+html[data-btn='soft'] .btn, html[data-btn='soft'] .log-btn { border-radius: 12px; font-weight: 650; letter-spacing: 0.2px; }
+html[data-btn='soft'] .chip { border-radius: 10px; font-weight: 600; }
 html[data-btn='soft'] .chip[aria-pressed='true'] { background: #fbe9ec; border-color: var(--rose); color: var(--berry); box-shadow: none; }
 html[data-btn='soft'] .btn.primary, html[data-btn='soft'] .round.like, html[data-btn='soft'] .fab, html[data-btn='soft'] .big-add, html[data-btn='soft'] .drop-badge {
   background: #d95a73; border: 1px solid #c94a63; box-shadow: 0 2px 8px rgba(201, 56, 79, 0.18); text-shadow: none; color: #fff; }
 html[data-btn='soft'] .btn.ghost { background: none; border-color: transparent; box-shadow: none; }
 html[data-btn='soft'] .card, html[data-btn='soft'] .item .frame, html[data-btn='soft'] .look-card, html[data-btn='soft'] .diary-row, html[data-btn='soft'] .find-pic, html[data-btn='soft'] .tabs {
   border-width: 1px; box-shadow: 0 1px 3px rgba(120, 70, 60, 0.07), 0 8px 20px rgba(120, 70, 60, 0.05); }
-html[data-btn='soft'] .seg { border-width: 1px; box-shadow: none; border-radius: 999px; }
-html[data-btn='soft'] .seg button { border-radius: 999px; }
+html[data-btn='soft'] .seg { border-width: 1px; box-shadow: none; border-radius: 12px; }
+html[data-btn='soft'] .seg button { border-radius: 9px; }
 html[data-btn='soft'] .seg button[aria-pressed='true'], html[data-btn='soft'] .tabs button[aria-current], html[data-btn='soft'] .type[aria-pressed='true'], html[data-btn='soft'] .pick[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--pink); border-color: transparent; }
-html[data-btn='soft'] .fab { border-radius: 50%; }
+html[data-btn='soft'] .fab { border-radius: 16px; }
 
 /* 2. Glassy / frosted: milky translucent panes with a bright top edge. */
 html[data-btn='glass'] .btn, html[data-btn='glass'] .chip, html[data-btn='glass'] .icon-btn, html[data-btn='glass'] .log-btn, html[data-btn='glass'] .x, html[data-btn='glass'] .round, html[data-btn='glass'] .slot-ctl button, html[data-btn='glass'] .list-btn,

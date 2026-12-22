@@ -1,22 +1,22 @@
-// ClothingBook: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612212341';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612212341';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612212341';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612212341';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612212341';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612212341';
-import * as M from './model.js?v=202612212341';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612212341';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612212341';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612212341';
-import { findGaps } from './gaps.js?v=202612212341';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612212341';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612212341';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612212341';
-import { drawCard, cardFileName } from './share.js?v=202612212341';
-import { demoState } from './demo.js?v=202612212341';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612212341';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612212341';
+// ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
+import * as db from './db.js?v=202612220046';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220046';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220046';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220046';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220046';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220046';
+import * as M from './model.js?v=202612220046';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220046';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220046';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220046';
+import { findGaps } from './gaps.js?v=202612220046';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220046';
+import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612220046';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220046';
+import { drawCard, cardFileName } from './share.js?v=202612220046';
+import { demoState } from './demo.js?v=202612220046';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220046';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220046';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,7 +39,7 @@ let diaryMonth = null; // { y, m }
 let deck = []; // swipe mode queue
 let swipeCount = 0;
 
-// Button style to try (round 4 mock-ups): ?btn=soft | glass | stitch. Kept for the session.
+// Button style: Soft is the default (set on <html>); ?btn=glass | stitch | soft still shows the round-4 mock-ups.
 {
   const b = params.get('btn') || sessionStorage.getItem('cb-btn');
   if (b && ['soft', 'glass', 'stitch'].includes(b)) {
@@ -1423,12 +1423,12 @@ async function exportBackup() {
     };
   }
   const text = M.exportBackup(state, photos);
-  const name = `clothingbook-${M.todayISO()}.json`;
+  const name = `clothesit-${M.todayISO()}.json`;
   const file = new File([text], name, { type: 'application/json' });
   // iPhone home-screen apps can't download; the share sheet can save to Files.
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'ClothingBook backup' });
+      await navigator.share({ files: [file], title: 'ClothesIt backup' });
       state.settings.lastBackup = M.todayISO();
       save();
       $('#toast').hidden = true;

@@ -1,9 +1,9 @@
 {
-  "name": "clothingbook",
+  "name": "clothesit",
   "version": "0.1.0",
   "private": true,
   "description": "A cozy closet in your pocket: snap or type your clothes and get an outfit for today's weather and mood. Static PWA for GitHub Pages.",
-  "homepage": "https://rdonegan5.github.io/ClothingBook/",
+  "homepage": "https://rdonegan5.github.io/ClothesIt/",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs --open",

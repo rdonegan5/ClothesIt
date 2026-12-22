@@ -1,10 +1,10 @@
-// ClothingBook's local server (ES modules don't load from file://).
+// ClothesIt's local server (ES modules don't load from file://).
 //   npm start                      → http://localhost:5183
-//   node scripts/serve.mjs --open  → also opens ClothingBook in its own app window (Start ClothingBook.bat)
+//   node scripts/serve.mjs --open  → also opens ClothesIt in its own app window (Start ClothesIt.bat)
 //   --lan                          → also reachable from a phone on the same Wi-Fi (photos work there,
 //                                    but weather location needs https, i.e. GitHub Pages)
 //
-// The port is fixed on purpose: the browser keeps ClothingBook's data per address (port included),
+// The port is fixed on purpose: the browser keeps ClothesIt's data per address (port included),
 // so a different port would look like an empty closet. Change it with PORT=... only if you must.
 import { createServer, get } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -51,13 +51,13 @@ function lanAddresses() {
     .map((a) => `http://${a.address}:${port}/`);
 }
 
-// Is ClothingBook already being served on this port (an earlier start still running)?
+// Is ClothesIt already being served on this port (an earlier start still running)?
 function alreadyRunning() {
   return new Promise((done) => {
     const req = get(`${url}manifest.webmanifest`, { timeout: 1500 }, (res) => {
       let body = '';
       res.on('data', (c) => (body += c));
-      res.on('end', () => done(body.includes('"ClothingBook"')));
+      res.on('end', () => done(body.includes('"ClothesIt"')));
     });
     req.on('error', () => done(false));
     req.on('timeout', () => {
@@ -93,11 +93,11 @@ const server = createServer(async (req, res) => {
 server.on('error', async (e) => {
   if (e.code === 'EADDRINUSE') {
     if (await alreadyRunning()) {
-      console.log(`ClothingBook is already running at ${url}`);
+      console.log(`ClothesIt is already running at ${url}`);
       if (open) openWindow();
       process.exit(0);
     }
-    console.error(`Port ${port} is used by another program, so ClothingBook can't start.`);
+    console.error(`Port ${port} is used by another program, so ClothesIt can't start.`);
     console.error('Close that program, or start with another port (set PORT=5184), but note your');
     console.error('items are saved per address, so they will not show on a different port.');
     process.exit(1);
@@ -106,7 +106,7 @@ server.on('error', async (e) => {
 });
 
 server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
-  console.log(`ClothingBook is running at ${url}`);
+  console.log(`ClothesIt is running at ${url}`);
   if (lan) for (const a of lanAddresses()) console.log(`  on your phone (same Wi-Fi): ${a}`);
   if (open) openWindow();
 });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-btn="soft">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -7,15 +7,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="ClothingBook" />
+    <meta name="apple-mobile-web-app-title" content="ClothesIt" />
     <meta name="format-detection" content="telephone=no" />
-    <title>ClothingBook: your cozy closet and outfit maker</title>
+    <title>ClothesIt: your cozy closet and outfit maker</title>
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
     <script>try{if(localStorage.getItem('cb-empty')==='1'&&!/[?&]demo/.test(location.search))document.documentElement.classList.add('closet-empty')}catch(e){}</script>
-    <link rel="stylesheet" href="style.css?v=202612212341" />
+    <link rel="stylesheet" href="style.css?v=202612220046" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612212341" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612220046" type="image/svg+xml" />
   </head>
   <body data-view="closet">
     <div class="corner tl" aria-hidden="true"></div>
@@ -65,7 +65,7 @@
     <button type="button" class="fab" data-act="add" aria-label="Add clothes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
 
     <nav class="tabs" aria-label="Screens">
-      <div class="brand wide-only"><img src="favicon.svg" alt="" width="34" height="34" /><b>ClothingBook</b></div>
+      <div class="brand wide-only"><img src="favicon.svg" alt="" width="34" height="34" /><b>ClothesIt</b></div>
       <button type="button" class="btn primary side-log wide-only" data-act="log">Log today</button>
       <button type="button" data-view="closet" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.7-.8 1.2v.6M12 8.6l-8.2 6.3c-.8.6-.4 1.9.6 1.9h15.2c1 0 1.4-1.3.6-1.9Z" /></svg>
@@ -109,6 +109,6 @@
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612212341"></script>
+    <script type="module" src="src/app.js?v=202612220046"></script>
   </body>
 </html>

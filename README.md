@@ -1,7 +1,11 @@
-# ClothingBook
+# ClothesIt
 
 A cozy closet in your pocket. Snap a photo of a piece of clothing, or just type its name, and tag it
-by type, weather and mood. Then ClothingBook makes you an outfit for today's weather and mood.
+by type, weather and mood. Then ClothesIt makes you an outfit for today's weather and mood.
+
+**Open it:** https://rdonegan5.github.io/ClothesIt/ (on iPhone: Share → Add to Home Screen).
+(It used to be called ClothingBook. A closet saved there in the same browser opens here too; a Home Screen
+app keeps its own storage, so move that one with Settings → Save a backup, then Restore in the new app.)
 
 - **Add by photo**: kept as taken, crop any time later, and remove the background on the phone if you like.
   Colours are read from the photo. Nothing is uploaded.
@@ -18,7 +22,7 @@ Safari can clear a site's data if the site isn't opened for 7 days, but not a Ho
 
 ## Run it
 
-- On the PC: double-click `Start ClothingBook.bat` (needs Node.js). It opens at http://localhost:5183.
+- On the PC: double-click `Start ClothesIt.bat` (needs Node.js). It opens at http://localhost:5183.
   `npm run shortcut` puts an icon on the desktop.
 - Sample closet: add `?demo` to the address.
 - Tests: `npm test`. Screenshots at iPhone size: `npm run shots` (headless Edge or Chrome).

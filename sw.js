@@ -1,8 +1,8 @@
-// ClothingBook service worker: makes the site installable and lets it open with no connection.
+// ClothesIt service worker: makes the site installable and lets it open with no connection.
 // Network first (so a deploy shows at once), with the last copy kept for offline use.
 // Files carry ?v= stamps, so there is never a stale mix of old and new. (Same as Fridgely.)
 // Weather (another origin) is never cached here; the app keeps today's forecast itself.
-const CACHE = 'clothingbook-shell-v1';
+const CACHE = 'clothesit-shell-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

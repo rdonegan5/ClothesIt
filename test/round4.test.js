@@ -67,8 +67,8 @@ test('share card: plan, piece rectangles and file name', () => {
   assert.ok(day.photo && day.photo.x + day.photo.w < day.board.x, 'photo on the left, board on the right');
   const r = boxRect({ left: 50, top: 10, width: 20, rotate: 3, z: 2 }, { x: 100, y: 200, w: 500, h: 575 });
   assert.deepEqual(r, { x: 350, y: 257.5, w: 100, h: 100, rotate: 3, z: 2 });
-  assert.equal(cardFileName("Today's outfit!", '2026-12-21'), 'clothingbook-today-s-outfit-2026-12-21.png');
-  assert.equal(cardFileName('', '2026-12-21'), 'clothingbook-look-2026-12-21.png');
+  assert.equal(cardFileName("Today's outfit!", '2026-12-21'), 'clothesit-today-s-outfit-2026-12-21.png');
+  assert.equal(cardFileName('', '2026-12-21'), 'clothesit-look-2026-12-21.png');
 });
 
 test('new kinds: jumpsuit, vest, crop top, blazer, loafers, cap, earrings, bracelet, hair bow', () => {

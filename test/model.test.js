@@ -89,7 +89,7 @@ test('backup round trip, and junk is refused', () => {
   assert.equal(back.state.items.length, s.items.length);
   assert.equal(back.state.outfits.length, s.outfits.length);
   assert.ok(back.photos.p1);
-  assert.throws(() => M.importBackup('{"items":[]}'), /not a ClothingBook backup/);
+  assert.throws(() => M.importBackup('{"items":[]}'), /not a ClothesIt backup/);
   assert.equal(M.normalise({ items: [{ nope: 1 }, { id: 'x', kind: 'boots' }] }).items[0].type, 'shoes');
 });
 
