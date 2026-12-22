@@ -1,23 +1,24 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220107';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220107';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220107';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220107';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220107';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220107';
-import * as M from './model.js?v=202612220107';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220107';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220107';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220107';
-import { findGaps } from './gaps.js?v=202612220107';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220107';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612220107';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220107';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220107';
-import { drawCard, cardFileName } from './share.js?v=202612220107';
-import { demoState } from './demo.js?v=202612220107';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220107';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220107';
+import * as db from './db.js?v=202612220209';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220209';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220209';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220209';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220209';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220209';
+import * as M from './model.js?v=202612220209';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220209';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220209';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220209';
+import { findGaps } from './gaps.js?v=202612220209';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220209';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220209';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220209';
+import { createSwipe } from './swipe.js?v=202612220209';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220209';
+import { drawCard, cardFileName } from './share.js?v=202612220209';
+import { demoState } from './demo.js?v=202612220209';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220209';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220209';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,6 +40,9 @@ let closetSearch = '';
 let diaryMonth = null; // { y, m }
 let deck = []; // swipe mode queue
 let swipeCount = 0;
+const swiper = createSwipe();
+let swipeBusy = false; // a card is flying out; nothing else fires until the next one is in
+let lastSwipe = null; // { o, like, ratings, savedId } for Undo
 
 // Button style: Soft is the default (set on <html>); ?btn=glass | stitch | soft still shows the round-4 mock-ups.
 {
@@ -630,49 +634,142 @@ async function dropDraftPhoto() {
 }
 
 // ---------- Crop ----------
+// The frame stays put on screen and the photo moves under it: pinch or wheel to zoom, drag to pan,
+// double-tap to zoom in/out, corners to reshape the frame (it re-centres when you let go).
+// Only a 0..1 rectangle is stored; the original photo is never cut.
 let cropState = null;
+const CROP_HINT = 'cb-crop-hint';
 async function openCrop() {
   readItemFields();
   const rec = await getPhotoRec(draft.photoId);
   if (!rec) return;
   const { img, url } = await loadImage(rec.original);
-  cropState = { rect: normaliseCrop(draft.crop), url, ratio: img.naturalWidth / img.naturalHeight };
+  const W = img.naturalWidth || 1, H = img.naturalHeight || 1;
+  cropState = { url, W, H, crop: normaliseCrop(draft.crop), view: null, stage: { w: 0, h: 0 } };
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const hint = localStorage.getItem(CROP_HINT) ? '' : `<p class="crop-hint">${touch ? 'Pinch to zoom, drag corners to crop' : 'Scroll to zoom, drag corners to crop'}</p>`;
   const d = $('#dlg-crop');
   d.innerHTML = `<div class="sheet-head"><h2>Crop</h2><button type="button" class="x" data-act="crop-cancel" aria-label="Cancel">✕</button></div>
-    <div class="sheet-body"><p class="muted small">Drag the corners. The full photo is kept, so you can change this any time.</p>
-    <div class="crop-stage" style="aspect-ratio:${cropState.ratio}"><img src="${url}" alt="" draggable="false" />
-      <div class="crop-rect" data-h="move"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+    <div class="sheet-body"><div class="crop-stage"><img src="${url}" alt="" draggable="false" />
+      <div class="crop-frame"><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b></div>${hint}</div>
+      <label class="crop-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" value="0" aria-label="Zoom" /><span aria-hidden="true">＋</span></label>
+      <p class="muted small center">The full photo is kept, so you can change this any time.</p></div>
     <div class="sheet-foot"><button type="button" class="btn ghost" data-act="crop-reset">Whole photo</button><button type="button" class="btn primary" data-act="crop-done">Done</button></div>`;
-  placeCrop();
   openSheet(d);
   const stage = $('.crop-stage', d);
-  let drag = null;
+  layoutCrop();
+  bindCrop(stage);
+}
+
+// Measure the stage and fit the current crop into it (on open, on rotation, after a corner is let go).
+function layoutCrop(settle = false) {
+  if (!cropState) return;
+  const stage = $('#dlg-crop .crop-stage');
+  const r = { width: stage.clientWidth, height: stage.clientHeight }; // not the rect: the sheet may still be sliding in
+  cropState.stage = { w: r.width, h: r.height };
+  if (cropState.view) cropState.crop = cropFromView(cropState.view, cropState.W, cropState.H);
+  cropState.view = fitView(cropState.crop, cropState.W, cropState.H, r.width, r.height, r.width < 420 ? 22 : 34);
+  paintCrop(settle);
+}
+
+function paintCrop(settle = false) {
+  const d = $('#dlg-crop');
+  const { view: v, W, H } = cropState;
+  const img = $('.crop-stage img', d), frame = $('.crop-frame', d);
+  d.querySelector('.crop-stage').classList.toggle('settle', settle);
+  Object.assign(img.style, { width: `${v.s * W}px`, height: `${v.s * H}px`, transform: `translate3d(${v.tx}px, ${v.ty}px, 0)` });
+  Object.assign(frame.style, { left: `${v.frame.x}px`, top: `${v.frame.y}px`, width: `${v.frame.w}px`, height: `${v.frame.h}px` });
+  $('.crop-zoom input', d).value = Math.round(zoomLevel(v, W, H) * 1000);
+}
+
+function cropSeen() {
+  if (localStorage.getItem(CROP_HINT)) return;
+  localStorage.setItem(CROP_HINT, '1');
+  const h = $('#dlg-crop .crop-hint');
+  if (h) { h.classList.add('gone'); setTimeout(() => h.remove(), 400); }
+}
+
+function bindCrop(stage) {
+  const pts = new Map(); // pointerId → {x, y} in stage px
+  let g = null; // the gesture: { mode: 'pan' | 'pinch' | 'resize', ... }
+  let tap = null; // the last quick tap, for double-tap
+  const at = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const set = (v) => { cropState.view = v; paintCrop(); };
+  const W = () => cropState.W, H = () => cropState.H;
+  const twoFinger = () => {
+    const [a, b] = [...pts.values()];
+    return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+  const startPan = (p) => ({ mode: 'pan', p0: p, v0: cropState.view, t0: performance.now(), moved: 0 });
+
   stage.addEventListener('pointerdown', (e) => {
-    const h = e.target.dataset.h;
-    if (!h) return;
+    if (!cropState || e.button > 0) return;
     e.preventDefault();
-    stage.setPointerCapture(e.pointerId);
-    drag = { h, x: e.clientX, y: e.clientY, start: { ...cropState.rect } };
+    cropSeen();
+    try { stage.setPointerCapture(e.pointerId); } catch {}
+    const p = at(e);
+    pts.set(e.pointerId, p);
+    if (pts.size === 2) {
+      const { d, m } = twoFinger();
+      g = { mode: 'pinch', d0: d, m0: m, v0: cropState.view };
+    } else if (pts.size === 1) {
+      const h = e.target.closest('[data-h]')?.dataset.h;
+      g = h ? { mode: 'resize', h, p0: p, v0: cropState.view } : startPan(p);
+    }
   });
   stage.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const r = stage.getBoundingClientRect();
-    cropState.rect = dragCrop(drag.start, drag.h, (e.clientX - drag.x) / r.width, (e.clientY - drag.y) / r.height);
-    placeCrop();
+    if (!g || !pts.has(e.pointerId)) return;
+    const p = at(e);
+    pts.set(e.pointerId, p);
+    if (g.mode === 'pinch' && pts.size >= 2) {
+      const { d, m } = twoFinger();
+      set(panView(zoomAt(g.v0, d / g.d0, g.m0.x, g.m0.y, W(), H()), m.x - g.m0.x, m.y - g.m0.y, W(), H()));
+    } else if (g.mode === 'pan') {
+      g.moved = Math.max(g.moved, Math.hypot(p.x - g.p0.x, p.y - g.p0.y));
+      set(panView(g.v0, p.x - g.p0.x, p.y - g.p0.y, W(), H()));
+    } else if (g.mode === 'resize') {
+      set(resizeFrame(g.v0, g.h, p.x - g.p0.x, p.y - g.p0.y, W(), H(), cropState.stage.w, cropState.stage.h));
+    }
   });
-  const end = () => (drag = null);
+  const end = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const p = pts.get(e.pointerId);
+    pts.delete(e.pointerId);
+    if (!g || !cropState) return;
+    if (g.mode === 'resize') { g = null; return layoutCrop(true); } // re-centre the new shape, zoomed to fit
+    if (g.mode === 'pinch') { g = pts.size === 1 ? startPan([...pts.values()][0]) : null; return; } // one finger left: keep panning
+    // A quick tap: two in a row zoom in on that spot, or back out if already zoomed.
+    if (e.type === 'pointerup' && g.moved < 8 && performance.now() - g.t0 < 300) {
+      const now = performance.now();
+      if (tap && now - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) {
+        tap = null;
+        const v = cropState.view;
+        const zoomed = v.s > minScale(v, W(), H()) * 1.15;
+        cropState.view = zoomed ? setZoomLevel(v, 0, W(), H()) : zoomAt(v, 2.5, p.x, p.y, W(), H());
+        paintCrop(true);
+      } else tap = { t: now, x: p.x, y: p.y };
+    }
+    g = null;
+  };
   stage.addEventListener('pointerup', end);
   stage.addEventListener('pointercancel', end);
+  stage.addEventListener('wheel', (e) => {
+    if (!cropState) return;
+    e.preventDefault();
+    cropSeen();
+    const p = at(e);
+    set(zoomAt(cropState.view, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018)), p.x, p.y, W(), H()));
+  }, { passive: false });
+  const slider = $('#dlg-crop .crop-zoom input');
+  slider.addEventListener('input', () => { cropSeen(); set(setZoomLevel(cropState.view, slider.value / 1000, W(), H())); });
 }
-function placeCrop() {
-  const r = cropState.rect;
-  const el = $('#dlg-crop .crop-rect');
-  Object.assign(el.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` });
-}
+addEventListener('resize', () => { if (cropState?.view && $('#dlg-crop').open) layoutCrop(); });
+
 async function finishCrop(apply) {
   closeSheet($('#dlg-crop'));
   if (apply) {
-    draft.crop = isFull(cropState.rect) ? null : cropState.rect;
+    const c = cropFromView(cropState.view, cropState.W, cropState.H);
+    draft.crop = isFull(c) ? null : c;
     await refreshPhoto(draft.useCutout);
     renderItemSheet();
   }
@@ -990,8 +1087,10 @@ function fillDeck() {
 
 function renderSwipe(body, base) {
   fillDeck();
+  swiper.reset();
+  const undo = lastSwipe ? `<button type="button" class="link undo" data-act="swipe-undo">↶ Undo ${lastSwipe.like ? 'love' : 'pass'}</button>` : '';
   if (!deck.length) {
-    body.innerHTML = `${base}${empty('Nothing to rate yet.')}`;
+    body.innerHTML = `${base}${empty('Nothing to rate yet.', undo)}`;
     return;
   }
   body.innerHTML = `${base}
@@ -1002,58 +1101,99 @@ function renderSwipe(body, base) {
       <button type="button" class="round save" data-act="swipe-save" aria-label="Save to lookbook">♡</button>
       <button type="button" class="round like" data-act="swipe-yes" aria-label="Love it">♥</button>
     </div>
-    <p class="muted small center">→ love · ← pass${swipeCount ? ` · ${swipeCount} rated` : ''}</p>`;
+    <p class="muted small center swipe-foot">→ love · ← pass${swipeCount ? ` · ${swipeCount} rated` : ''}${undo ? ` · ${undo}` : ''}</p>`;
   hydrate(body);
   bindSwipe($('.swipe-card.front', body));
 }
 
-function bindSwipe(card) {
+// Paint the card where the gesture says it is (or back home when view is null).
+function paintCard(card, view, { spring = false } = {}) {
   if (!card) return;
-  let start = null;
-  card.addEventListener('pointerdown', (e) => {
-    start = { x: e.clientX, y: e.clientY };
-    card.setPointerCapture(e.pointerId);
-    card.style.transition = 'none';
-  });
-  card.addEventListener('pointermove', (e) => {
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-    card.style.setProperty('--like', Math.max(0, Math.min(1, dx / 90)));
-    card.style.setProperty('--nope', Math.max(0, Math.min(1, -dx / 90)));
-  });
-  const end = (e) => {
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    start = null;
-    card.style.transition = '';
-    if (Math.abs(dx) > 90) swipe(dx > 0);
-    else {
-      card.style.transform = '';
-      card.style.setProperty('--like', 0);
-      card.style.setProperty('--nope', 0);
-    }
-  };
-  card.addEventListener('pointerup', end);
-  card.addEventListener('pointercancel', end);
+  card.style.transition = spring ? '' : 'none';
+  card.classList.toggle('dragging', !spring);
+  card.style.transform = view && view.dx ? `translateX(${view.dx}px) rotate(${view.rotate}deg)` : '';
+  card.style.setProperty('--like', view ? view.like : 0);
+  card.style.setProperty('--nope', view ? view.nope : 0);
 }
 
-function swipe(like, alsoSave = false) {
+// The card owns its touches (touch-action: none): the page pager never sees a sideways drag that starts on it,
+// and a mostly-vertical drag scrolls the Today page by hand instead.
+function bindSwipe(card) {
+  if (!card) return;
+  const scroller = card.closest('.view');
+  let top0 = 0;
+  card.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || swipeBusy) return;
+    swiper.setWidth(card.offsetWidth);
+    if (!swiper.down(e.clientX, e.clientY, e.timeStamp, e.pointerId)) return;
+    try { card.setPointerCapture(e.pointerId); } catch {}
+    top0 = scroller ? scroller.scrollTop : 0;
+    paintCard(card, null);
+  });
+  card.addEventListener('pointermove', (e) => {
+    const v = swiper.move(e.clientX, e.clientY, e.timeStamp, e.pointerId);
+    if (v.phase === 'swipe') { e.preventDefault(); paintCard(card, v); }
+    else if (v.phase === 'scroll' && scroller) scroller.scrollTop = top0 - v.dy;
+  });
+  card.addEventListener('pointerup', (e) => {
+    const r = swiper.up(e.clientX, e.clientY, e.timeStamp, e.pointerId);
+    if (r.decision) swipe(r.decision === 'like', false, true);
+    else if (swiper.phase === 'idle') paintCard(card, null, { spring: true });
+  });
+  const stop = () => { if (swiper.phase !== 'done') { swiper.cancel(); paintCard(card, null, { spring: true }); } };
+  card.addEventListener('pointercancel', stop);
+  card.addEventListener('lostpointercapture', (e) => { if (swiper.phase === 'pending' || swiper.phase === 'swipe' || swiper.phase === 'scroll') stop(e); });
+}
+
+// Rotating the phone (or resizing) mid-swipe: spring the card back and start clean.
+function cancelSwipe() {
+  if (swiper.phase === 'done') return;
+  swiper.cancel();
+  paintCard($('.swipe-card.front'), null, { spring: true });
+}
+let swipeW = innerWidth;
+addEventListener('orientationchange', cancelSwipe);
+addEventListener('resize', () => { if (innerWidth !== swipeW) { swipeW = innerWidth; cancelSwipe(); } }); // not the iOS toolbar's height changes
+document.addEventListener('visibilitychange', cancelSwipe);
+
+function swipe(like, alsoSave = false, fromGesture = false) {
+  if (swipeBusy || !deck.length) return;
+  if (!fromGesture && !swiper.press()) return; // a button while a finger is on the card: ignore
+  swipeBusy = true;
   const o = deck.shift();
-  if (!o) return;
   const card = $('.swipe-card.front');
   if (card) {
+    card.style.transition = '';
+    card.classList.remove('dragging');
     card.style.transform = `translateX(${like ? 140 : -140}%) rotate(${like ? 18 : -18}deg)`;
+    card.style.setProperty(like ? '--like' : '--nope', 1);
     card.style.opacity = '0';
   }
+  const ratings = { ...state.ratings };
+  const before = new Set(state.outfits.map((x) => x.id));
   M.rateOutfit(state, o.pieces, like);
+  let savedId = null;
   if (alsoSave) {
     const saved = M.saveOutfit(state, o.pieces, { mood: state.settings.mood, weather: weather?.bucket });
+    if (!before.has(saved.id)) savedId = saved.id;
     toast(`Saved as “${saved.name}” ♡`);
   }
+  lastSwipe = { o, like, ratings, savedId };
   swipeCount++;
   save();
-  setTimeout(() => renderToday(), 220);
+  setTimeout(() => { swipeBusy = false; renderToday(); }, 220);
+}
+
+function undoSwipe() {
+  if (swipeBusy || !lastSwipe) return;
+  const { o, ratings, savedId } = lastSwipe;
+  state.ratings = ratings;
+  if (savedId) M.removeOutfit(state, savedId);
+  deck.unshift(o);
+  swipeCount = Math.max(0, swipeCount - 1);
+  lastSwipe = null;
+  save();
+  renderToday();
 }
 
 // ---------- Looks: lookbook (Outfits) + diary (Calendar) ----------
@@ -1565,7 +1705,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'crop') return openCrop();
   if (act === 'crop-cancel') return finishCrop(false);
   if (act === 'crop-done') return finishCrop(true);
-  if (act === 'crop-reset') { cropState.rect = normaliseCrop(null); return placeCrop(); }
+  if (act === 'crop-reset') { cropState.view = null; cropState.crop = normaliseCrop(null); return layoutCrop(true); }
 
   // Today
   if (t.dataset.mode && t.closest('#today-mode')) { todayMode = t.dataset.mode; return renderToday(); }
@@ -1606,6 +1746,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'swipe-yes') return swipe(true);
   if (act === 'swipe-no') return swipe(false);
   if (act === 'swipe-save') return swipe(true, true);
+  if (act === 'swipe-undo') return undoSwipe();
   if (act === 'place') return openPlace();
   if (act === 'locate') return useMyLocation();
   if (t.dataset.bucket) { setManual(t.dataset.bucket, undefined); closeSheet($('#dlg-place')); return renderToday(); }

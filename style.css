@@ -229,15 +229,29 @@ dialog::backdrop { background: rgba(80, 40, 45, 0.35); }
 .toggle input:checked { background: var(--rose); }
 .toggle input:checked::after { transform: translateX(18px); }
 
-/* Crop */
-.crop-stage { position: relative; width: 100%; max-height: 62dvh; margin: 8px auto; border-radius: 18px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.crop-stage img { width: 100%; height: 100%; object-fit: fill; display: block; }
-.crop-rect { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(70, 30, 40, 0.45); border-radius: 6px; cursor: move; }
-.crop-rect i { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--rose); }
-.crop-rect i[data-h='nw'] { left: -13px; top: -13px; }
-.crop-rect i[data-h='ne'] { right: -13px; top: -13px; }
-.crop-rect i[data-h='sw'] { left: -13px; bottom: -13px; }
-.crop-rect i[data-h='se'] { right: -13px; bottom: -13px; }
+/* Crop: the frame stays put, the photo pans/zooms under it. Outside the frame is dimmed; thick white corner
+   brackets with a dark soft shadow read on any photo, and each sits in a 48px touch target. */
+.crop-stage { position: relative; width: 100%; height: min(58dvh, 560px); margin: 6px auto 4px; border-radius: 18px; overflow: hidden; background: #2a1c21; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.crop-stage:active { cursor: grabbing; }
+.crop-stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; will-change: transform; }
+.crop-frame { position: absolute; box-shadow: 0 0 0 9999px rgba(30, 14, 20, 0.62); outline: 1.5px solid rgba(255, 255, 255, 0.9); pointer-events: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) 66.66% 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) 0 66.66% / 100% 1px no-repeat; }
+.crop-stage.settle img, .crop-stage.settle .crop-frame { transition: transform 0.28s ease, width 0.28s ease, height 0.28s ease, left 0.28s ease, top 0.28s ease; }
+.crop-frame b { position: absolute; width: 52px; height: 52px; pointer-events: auto; touch-action: none; }
+.crop-frame b::before { content: ''; position: absolute; width: 28px; height: 28px; border: 0 solid #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 6px rgba(0, 0, 0, 0.35)); }
+.crop-frame b[data-h='nw'] { left: -26px; top: -26px; cursor: nwse-resize; }
+.crop-frame b[data-h='ne'] { right: -26px; top: -26px; cursor: nesw-resize; }
+.crop-frame b[data-h='sw'] { left: -26px; bottom: -26px; cursor: nesw-resize; }
+.crop-frame b[data-h='se'] { right: -26px; bottom: -26px; cursor: nwse-resize; }
+.crop-frame b[data-h='nw']::before { left: 21px; top: 21px; border-top-width: 6px; border-left-width: 6px; border-top-left-radius: 6px; }
+.crop-frame b[data-h='ne']::before { right: 21px; top: 21px; border-top-width: 6px; border-right-width: 6px; border-top-right-radius: 6px; }
+.crop-frame b[data-h='sw']::before { left: 21px; bottom: 21px; border-bottom-width: 6px; border-left-width: 6px; border-bottom-left-radius: 6px; }
+.crop-frame b[data-h='se']::before { right: 21px; bottom: 21px; border-bottom-width: 6px; border-right-width: 6px; border-bottom-right-radius: 6px; }
+.crop-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: var(--ink); font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; transition: opacity 0.35s; }
+.crop-hint.gone { opacity: 0; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; margin: 6px 4px 0; font-size: 20px; color: var(--ink-soft); }
+.crop-zoom input { flex: 1; accent-color: var(--rose); height: 32px; }
 
 /* Today */
 .weather { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; cursor: pointer; margin-bottom: 12px; background: linear-gradient(150deg, #fffaf6 0%, #fdeee8 100%); }
@@ -289,7 +303,11 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
 
 /* Swipe */
 .deck { position: relative; height: 0; padding-bottom: calc(115% + 70px); }
-.swipe-card { position: absolute; inset: 0; touch-action: pan-y; transition: transform 0.25s, opacity 0.25s; cursor: grab; --like: 0; --nope: 0; }
+/* The card owns its touches: no browser pan/zoom (the pager can't move under it); app.js scrolls the page by hand for vertical drags. */
+.swipe-card { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.25s; cursor: grab; will-change: transform; --like: 0; --nope: 0; }
+.swipe-card.dragging { cursor: grabbing; }
+.swipe-card img { pointer-events: none; -webkit-user-drag: none; }
+.swipe-foot .undo { font-weight: 700; }
 .swipe-card.under { transform: scale(0.95) translateY(10px); opacity: 0.7; }
 .stamp { position: absolute; top: 26px; padding: 4px 12px; border: 3px solid; border-radius: 10px; font-weight: 900; font-size: 24px; letter-spacing: 2px; background: rgba(255, 255, 255, 0.7); }
 .stamp.like { left: 22px; color: var(--rose); transform: rotate(-12deg); opacity: var(--like); }

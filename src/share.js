@@ -1,6 +1,6 @@
 // "Share a look": an outfit (or a logged day with its mirror photo) drawn as a pretty card picture.
 // The plan (where things go) is pure and tested; drawCard paints it on a canvas in the browser.
-import { BOARD_H } from './layout.js?v=202612220107';
+import { BOARD_H } from './layout.js?v=202612220209';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350; // 4:5, the shape phones and Instagram show best
