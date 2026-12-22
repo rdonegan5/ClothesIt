@@ -1,22 +1,23 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220046';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220046';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220046';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220046';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220046';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220046';
-import * as M from './model.js?v=202612220046';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220046';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220046';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220046';
-import { findGaps } from './gaps.js?v=202612220046';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220046';
-import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612220046';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220046';
-import { drawCard, cardFileName } from './share.js?v=202612220046';
-import { demoState } from './demo.js?v=202612220046';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220046';
-import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220046';
+import * as db from './db.js?v=202612220107';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather } from './catalog.js?v=202612220107';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220107';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220107';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220107';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220107';
+import * as M from './model.js?v=202612220107';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220107';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220107';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220107';
+import { findGaps } from './gaps.js?v=202612220107';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220107';
+import { normaliseCrop, dragCrop, isFull } from './crop.js?v=202612220107';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220107';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220107';
+import { drawCard, cardFileName } from './share.js?v=202612220107';
+import { demoState } from './demo.js?v=202612220107';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220107';
+import { extractURL, siteName, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220107';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1815,6 +1816,35 @@ function toggleIn(list, v) {
   if (i >= 0) list.splice(i, 1);
   else list.push(v);
 }
+
+// ---------- Keep scroll positions across redraws ----------
+// Every redraw replaces HTML; without this a tapped tag or chip sent the page (or sheet) back to the top
+// and sideways chip rows back to their start.
+function scrollers() {
+  return keyAll($$(SCROLLERS).map((el) => ({ owner: el.closest('dialog, section')?.id || el.tagName.toLowerCase(), name: el.id || el.className, el })));
+}
+function keepScroll(fn) {
+  return function kept(...args) {
+    const saved = takeScroll(scrollers());
+    const restore = () => putScroll(scrollers(), saved, (key) => pageTarget !== null && key.startsWith('main|'));
+    const out = fn.apply(this, args);
+    restore();
+    if (out && typeof out.then === 'function') out.then(() => restore(), () => {});
+    return out;
+  };
+}
+render = keepScroll(render);
+renderCloset = keepScroll(renderCloset);
+renderToday = keepScroll(renderToday);
+renderLooks = keepScroll(renderLooks);
+renderWish = keepScroll(renderWish);
+renderItemSheet = keepScroll(renderItemSheet);
+refreshPhoto = keepScroll(refreshPhoto);
+renderFind = keepScroll(renderFind);
+renderDay = keepScroll(renderDay);
+renderLog = keepScroll(renderLog);
+refreshLogPhoto = keepScroll(refreshLogPhoto);
+renderWishSheet = keepScroll(renderWishSheet);
 
 // ---------- Start ----------
 async function start() {
