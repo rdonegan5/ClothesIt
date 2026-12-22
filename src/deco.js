@@ -106,3 +106,22 @@ export function wallpaperSVG() {
 }
 
 export const toDataURL =(svg) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+
+// ---------- Wardrobe style: brass and wood instead of florals ----------
+const BRASS = '#b8935a';
+const BRASS_DARK = '#7d6036';
+
+// A vertical brass rail with mounting brackets (the sidebar edge, instead of the vine).
+export function railSVG() {
+  return svg(60, 240, `<rect x="28.5" y="0" width="3" height="240" fill="${BRASS}" opacity=".85"/>` +
+    `<rect x="24" y="36" width="12" height="18" rx="2.5" fill="${BRASS_DARK}"/><circle cx="30" cy="41" r="1.4" fill="#e7cf9b"/><circle cx="30" cy="49" r="1.4" fill="#e7cf9b"/>` +
+    `<rect x="24" y="156" width="12" height="18" rx="2.5" fill="${BRASS_DARK}"/><circle cx="30" cy="161" r="1.4" fill="#e7cf9b"/><circle cx="30" cy="169" r="1.4" fill="#e7cf9b"/>`);
+}
+
+// A hanging rail with three wooden hangers (dividers and empty places, instead of the garland).
+export function hangerRailSVG() {
+  const hanger = (x) => `<path d="M${x} 9 q0 -5 4 -5 q4 0 4 4 q0 3 -4 5 l0 4" fill="none" stroke="${BRASS}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M${x - 22} 36 L${x + 4} 18 L${x + 30} 36 Z" fill="none" stroke="#a07a52" stroke-width="3" stroke-linejoin="round"/>`;
+  return svg(260, 44, `<rect x="8" y="7" width="244" height="3.2" rx="1.6" fill="${BRASS}"/><circle cx="8" cy="8.6" r="4" fill="${BRASS_DARK}"/><circle cx="252" cy="8.6" r="4" fill="${BRASS_DARK}"/>` +
+    hanger(62) + hanger(126) + hanger(190));
+}

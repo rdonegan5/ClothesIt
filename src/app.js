@@ -1,25 +1,25 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220250';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220250';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220250';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220250';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220250';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, toDataURL } from './deco.js?v=202612220250';
-import * as M from './model.js?v=202612220250';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220250';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220250';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220250';
-import { findGaps } from './gaps.js?v=202612220250';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220250';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220250';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220250';
-import { createSwipe } from './swipe.js?v=202612220250';
-import * as F from './filter.js?v=202612220250';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220250';
-import { drawCard, cardFileName } from './share.js?v=202612220250';
-import { demoState } from './demo.js?v=202612220250';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220250';
-import { extractURL, siteName, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220250';
+import * as db from './db.js?v=202612220307';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220307';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220307';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220307';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220307';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612220307';
+import * as M from './model.js?v=202612220307';
+import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220307';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220307';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220307';
+import { findGaps } from './gaps.js?v=202612220307';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220307';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220307';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220307';
+import { createSwipe } from './swipe.js?v=202612220307';
+import * as F from './filter.js?v=202612220307';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220307';
+import { drawCard, cardFileName } from './share.js?v=202612220307';
+import { demoState } from './demo.js?v=202612220307';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220307';
+import { extractURL, siteName, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220307';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -52,14 +52,34 @@ let lastSwipe = null; // { o, like, ratings, savedId } for Undo
   }
 }
 
-// ---------- Decorations (drawn once) ----------
-document.documentElement.style.setProperty('--corner', toDataURL(cornerSVG()));
-document.documentElement.style.setProperty('--sprig', toDataURL(sprigSVG()));
-document.documentElement.style.setProperty('--flower', toDataURL(flowerSVG()));
-document.documentElement.style.setProperty('--vine', toDataURL(vineSVG()));
-document.documentElement.style.setProperty('--garland', toDataURL(garlandSVG()));
-document.documentElement.style.setProperty('--lsprig', toDataURL(lineSprigSVG()));
-document.documentElement.style.setProperty('--wall', toDataURL(wallpaperSVG()));
+// ---------- Style: Cozy (florals, blush) or Wardrobe (dark wood, brass) ----------
+// Kept on this device (localStorage), so the page paints in the right style before the closet loads
+// (see the small script in index.html). ?theme=wardrobe tries it without changing the saved choice.
+const THEMES = ['cozy', 'wardrobe'];
+const DECO = {
+  cozy: () => ({ corner: cornerSVG(), sprig: sprigSVG(), flower: flowerSVG(), vine: vineSVG(), garland: garlandSVG(), lsprig: lineSprigSVG(), wall: wallpaperSVG() }),
+  wardrobe: () => ({ corner: null, sprig: null, flower: null, vine: railSVG(), garland: hangerRailSVG(), lsprig: null, wall: null }),
+};
+const decoCache = {};
+function applyTheme(theme) {
+  const t = THEMES.includes(theme) ? theme : 'cozy';
+  const root = document.documentElement;
+  root.dataset.theme = t;
+  const deco = (decoCache[t] ||= DECO[t]());
+  for (const [k, v] of Object.entries(deco)) root.style.setProperty(`--${k}`, v ? toDataURL(v) : 'none');
+  $('meta[name="theme-color"]')?.setAttribute('content', t === 'wardrobe' ? '#1f1611' : '#f8efe5');
+  $('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', t === 'wardrobe' ? 'black-translucent' : 'default');
+}
+function savedTheme() {
+  const q = new URLSearchParams(location.search).get('theme');
+  if (THEMES.includes(q)) return q;
+  try { return localStorage.getItem('cb-theme') || 'cozy'; } catch { return 'cozy'; }
+}
+function setTheme(t) {
+  try { localStorage.setItem('cb-theme', t); } catch {}
+  applyTheme(t);
+}
+applyTheme(savedTheme());
 const vineBreak = () => '<span class="garland" aria-hidden="true"></span>';
 
 // ---------- Saving ----------
@@ -1634,6 +1654,8 @@ async function openSettings() {
     <div class="field"><span>Backup</span>
       <p class="small muted">One file: clothes, photos, looks, diary.</p>
       <div class="row"><button type="button" class="btn primary" data-act="export">⬇︎ Save a backup</button><button type="button" class="btn" data-act="import">⬆︎ Restore</button></div></div>
+    <div class="field"><span>Style</span><div class="seg" role="group" aria-label="Style">${[['cozy', '🌸 Cozy'], ['wardrobe', '🪵 Wardrobe']].map(([id, l]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${document.documentElement.dataset.theme === id}">${l}</button>`).join('')}</div>
+      <p class="small muted">Wardrobe: dark wood and brass instead of flowers.</p></div>
     <div class="field"><span>Temperature</span><div class="seg"><button type="button" data-unit="C" aria-pressed="${unit === 'C'}">°C</button><button type="button" data-unit="F" aria-pressed="${unit === 'F'}">°F</button></div></div>
     <div class="field"><span>Weather place</span><button type="button" class="list-btn" data-act="place">${esc(state.settings.place?.name || 'Not set')} ›</button></div>
     <div class="field"><span>Sample closet</span><a class="list-btn" href="?demo">Open the sample ›</a></div>
@@ -1741,6 +1763,7 @@ document.addEventListener('click', async (e) => {
   const act = t.dataset.act;
   if (t.hasAttribute('data-close')) return closeSheet(t.closest('dialog'));
   if (t.dataset.view) return show(t.dataset.view);
+  if (t.dataset.themePick) { setTheme(t.dataset.themePick); for (const b of $$('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === t.dataset.themePick); return; }
 
   // Closet
   if (t.dataset.f) { const [g, ...v] = t.dataset.f.split('|'); filters = F.toggle(filters, g, v.join('|')); return refreshFilters(); }

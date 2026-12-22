@@ -676,3 +676,89 @@ html[data-btn='stitch'] .slot-ctl button { box-shadow: none; border-width: 1px; 
 .pic-stack { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
 .pic-stack svg { width: 82%; height: 82%; }
 .pic-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+
+/* ---------- Wardrobe style (Settings → Style): dark walnut, oak shelves, brass hardware ----------
+   The same layout; only colours, textures and decorations change. Clothes sit on light oak "shelves"
+   (item frames, the flat-lay board) so dark pieces still read. */
+html[data-theme='wardrobe'] {
+  --paper: #1f1611;
+  --paper-2: #271c15;
+  --card: #2d2119;
+  --card-2: #35271d;
+  --ink: #efe6da;
+  --ink-soft: #b4a08a;
+  --line: #4a382a;
+  --blush: #3e2d20;
+  --pink: #a9875a;
+  --rose: #c9a15a;
+  --red: #d9b56f;
+  --berry: #e6c891;
+  --sage: #8c9a70;
+  --grad: linear-gradient(135deg, #e0bd78 0%, #c19a55 52%, #94713a 100%);
+  --edge: #120c08;
+  --edge-rose: #6c5025;
+  --edge-blush: #5b4330;
+  --shadow-lg: 0 4px 0 var(--edge), 0 12px 22px rgba(0, 0, 0, 0.35);
+  --oak: linear-gradient(180deg, #e3d2b8 0%, #d6c09f 100%);
+  --brass: linear-gradient(#d8b670, #b58f4d);
+  --font: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --serif: 'Rockwell', 'Georgia', 'Iowan Old Style', serif;
+  color-scheme: dark;
+}
+/* Walnut panels: vertical grain plus plank seams. */
+html[data-theme='wardrobe'] body {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 238px, rgba(0, 0, 0, 0.28) 238px 240px, rgba(255, 230, 200, 0.03) 240px 241px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9 .012' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .38  0 0 0 0 .24  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  background-attachment: fixed, fixed;
+}
+html[data-theme='wardrobe'] body::before { display: none; }
+html[data-theme='wardrobe'] .corner, html[data-theme='wardrobe'] .board-flower, html[data-theme='wardrobe'] .sprig { display: none; }
+html[data-theme='wardrobe'] h1, html[data-theme='wardrobe'] h2, html[data-theme='wardrobe'] .tabs .brand, html[data-theme='wardrobe'] .side-filter .f-head b { font-style: normal; letter-spacing: 0.01em; }
+
+/* Surfaces that were white or blush. */
+html[data-theme='wardrobe'] .card.hint, html[data-theme='wardrobe'] .card.remind, html[data-theme='wardrobe'] .weather, html[data-theme='wardrobe'] .card.note, html[data-theme='wardrobe'] .gap { background: linear-gradient(160deg, #33261c, #2a1f17); border-color: var(--line); }
+html[data-theme='wardrobe'] .search, html[data-theme='wardrobe'] .field input, html[data-theme='wardrobe'] .field textarea, html[data-theme='wardrobe'] .add-row input, html[data-theme='wardrobe'] .list-btn, html[data-theme='wardrobe'] .remind .r-ic, html[data-theme='wardrobe'] .share-ic, html[data-theme='wardrobe'] .find-msg, html[data-theme='wardrobe'] .tag-input { background: #1a120d; border-color: var(--line); color: var(--ink); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3); }
+html[data-theme='wardrobe'] .sheet-head { background: linear-gradient(#35271d, var(--card)); }
+html[data-theme='wardrobe'] .choice { background: linear-gradient(170deg, #3a2a1f, #2d2119); }
+html[data-theme='wardrobe'] #view-today { background: linear-gradient(#271c15, #1f1611); }
+html[data-theme='wardrobe'] .toast { background: #e8dcc8; color: #1f1611; }
+html[data-theme='wardrobe'] .badge { background: rgba(31, 22, 17, 0.88); color: var(--ink); }
+html[data-theme='wardrobe'] .credit, html[data-theme='wardrobe'] .find-pic small, html[data-theme='wardrobe'] .swatches.second small { color: var(--ink-soft); }
+html[data-theme='wardrobe'] .credit a, html[data-theme='wardrobe'] button.link { color: var(--red); }
+html[data-theme='wardrobe'] .dots i { border-color: var(--card); }
+
+/* Oak shelves for the clothes themselves. */
+html[data-theme='wardrobe'] .item .frame, html[data-theme='wardrobe'] .hero-pic, html[data-theme='wardrobe'] .wish-pic, html[data-theme='wardrobe'] .gap-pic, html[data-theme='wardrobe'] .find-pic, html[data-theme='wardrobe'] .slot-ctl .pic.tiny { background: var(--oak); border-color: #5c4632; }
+html[data-theme='wardrobe'] .item .frame::after, html[data-theme='wardrobe'] .hero-pic::after { display: none; }
+html[data-theme='wardrobe'] .item .name { color: var(--ink); }
+html[data-theme='wardrobe'] .item .fav-btn { color: rgba(60, 40, 25, 0.55); }
+html[data-theme='wardrobe'] .item .fav-btn.on { color: #b0432f; }
+html[data-theme='wardrobe'] .board { background: repeating-linear-gradient(90deg, rgba(120, 85, 50, 0.08) 0 2px, transparent 2px 9px), var(--oak) !important; }
+
+/* Brass for the main actions (dark text on brass). */
+html[data-theme='wardrobe'] .btn.primary, html[data-theme='wardrobe'] .fab, html[data-theme='wardrobe'] .big-add, html[data-theme='wardrobe'] .round.like, html[data-theme='wardrobe'] .drop-badge, html[data-theme='wardrobe'] .filter-btn .count, html[data-theme='wardrobe'] .badge.base, html[data-theme='wardrobe'] .chip.combo[aria-pressed='true'], html[data-theme='wardrobe'] .slot-ctl button[aria-pressed='true'] {
+  background: var(--brass) !important; border-color: #8e6c32 !important; color: #1f1611 !important; text-shadow: none; box-shadow: 0 3px 0 var(--edge-rose); }
+html[data-theme='wardrobe'] .fab svg, html[data-theme='wardrobe'] .big-add svg, html[data-theme='wardrobe'] .slot-ctl button[aria-pressed='true'] svg { stroke: #1f1611; }
+html[data-theme='wardrobe'] .round.nope, html[data-theme='wardrobe'] .stamp.nope { color: #9c8d7c; }
+html[data-theme='wardrobe'] .stamp { background: rgba(31, 22, 17, 0.75); }
+
+/* Buttons and chips in the default (soft) button style. */
+html[data-theme='wardrobe'][data-btn='soft'] .btn, html[data-theme='wardrobe'][data-btn='soft'] .chip, html[data-theme='wardrobe'][data-btn='soft'] .icon-btn, html[data-theme='wardrobe'][data-btn='soft'] .log-btn, html[data-theme='wardrobe'][data-btn='soft'] .x, html[data-theme='wardrobe'][data-btn='soft'] .round, html[data-theme='wardrobe'][data-btn='soft'] .slot-ctl button, html[data-theme='wardrobe'][data-btn='soft'] .list-btn {
+  background: #2d2119; border-color: #5a4533; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+html[data-theme='wardrobe'][data-btn='soft'] .chip[aria-pressed='true'], html[data-theme='wardrobe'] .chip.on { background: #4a3524; border-color: var(--rose); color: #f1d9a8; }
+html[data-theme='wardrobe'][data-btn='soft'] .card, html[data-theme='wardrobe'][data-btn='soft'] .look-card, html[data-theme='wardrobe'][data-btn='soft'] .diary-row, html[data-theme='wardrobe'][data-btn='soft'] .tabs { background-color: var(--card); border-color: var(--line); }
+html[data-theme='wardrobe'][data-btn='soft'] .item .frame, html[data-theme='wardrobe'][data-btn='soft'] .find-pic { background: var(--oak); border-color: #5c4632; }
+html[data-theme='wardrobe'] .seg { background: #1a120d; border-color: var(--line); }
+html[data-theme='wardrobe'] .seg button[aria-pressed='true'] { background: #4a3524; color: #f1d9a8; }
+html[data-theme='wardrobe'] .tabs button[aria-current='page'], html[data-theme='wardrobe'] .tabs button[aria-current='page'] span { color: #f1d9a8; }
+html[data-theme='wardrobe'] .tabs button[aria-current='page'] { background: #4a3524; border-color: var(--rose); }
+html[data-theme='wardrobe'] .tabs .side-settings:hover, html[data-theme='wardrobe'] .tabs button[data-view]:hover { background: #35271d; }
+html[data-theme='wardrobe'] .toggle input { background: #4a382a; }
+html[data-theme='wardrobe'] .toggle input:checked { background: var(--rose); }
+/* The sidebar rail and the Today rail are straight brass, not wavy. */
+@media (min-width: 1080px) {
+  html[data-theme='wardrobe'] .tabs::after { background: var(--vine) repeat-y center 0 / 60px 240px; opacity: 0.8; }
+  html[data-theme='wardrobe'] body::after { background: var(--vine) repeat-y center 0 / 60px 240px; transform: none; opacity: 0.8; }
+  html[data-theme='wardrobe'] .tabs::before { display: none; }
+}
