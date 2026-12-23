@@ -1,10 +1,10 @@
 // Closet filters: a search line plus grouped choices. Pure (no browser), tested with node --test.
 // Inside a group a piece needs ANY of the picks (red OR pink); across groups it needs ALL of them
 // (tops AND red). Smart picks: not worn for a while, never worn, and "goes with" one chosen piece.
-import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612220658';
-import { nearestColour, guessColours, paletteById } from './colour.js?v=202612220658';
-import { lastWorn, daysBetween, todayISO } from './model.js?v=202612220658';
-import { goesWith } from './outfit.js?v=202612220658';
+import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612230351';
+import { nearestColour, guessColours, paletteById } from './colour.js?v=202612230351';
+import { lastWorn, daysBetween, todayISO } from './model.js?v=202612230351';
+import { goesWith, rulesOf } from './outfit.js?v=202612230351';
 
 export const GROUPS = ['type', 'colour', 'weather', 'mood', 'status', 'worn'];
 export const STATUS = [
@@ -84,6 +84,7 @@ export function applyFilters(state, f, today = todayISO()) {
   const worn = f.worn.length ? lastWorn(state, today) : null;
   const base = f.goes ? state.items.find((i) => i.id === f.goes) || null : null;
   const scored = [];
+  const rules = base ? rulesOf(state) : null;
   for (const it of state.items) {
     if (base && it.id === base.id) continue;
     if (f.type.length && !f.type.includes(it.type)) continue;
@@ -95,7 +96,7 @@ export function applyFilters(state, f, today = todayISO()) {
     if (!matchesSearch(it, f.q)) continue;
     let s = 1;
     if (base) {
-      s = goesWith(base, it, state.ratings);
+      s = goesWith(base, it, state.ratings, rules);
       if (s < GOES_MIN) continue;
     }
     scored.push({ it, s });

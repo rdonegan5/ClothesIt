@@ -54,8 +54,11 @@ export const MOOD_TAGS = [
   { id: 'lounge', label: 'Lounge', emoji: '☁️' },
 ];
 
-// Words in a typed name → kind. Longer phrases first, so "t-shirt dress" is a dress.
+// Words in a typed name → kind. The garment is the last of them ("dress pants" are trousers, "denim jacket"
+// a jacket, "t-shirt dress" a dress); a longer phrase beats a shorter one that ends at the same place.
 const KIND_WORDS = [
+  ['dress shoes', 'loafers'], ['dress shoe', 'loafers'], ['tote bag', 'tote'], ['tank top', 'tank'], ['puffer jacket', 'puffer'], ['puffer coat', 'puffer'],
+  ['shoes', 'sneakers'], ['shoe', 'sneakers'],
   ['maxi dress', 'longdress'], ['maxi', 'longdress'], ['gown', 'longdress'], ['sundress', 'dress'], ['dress', 'dress'], ['jumpsuit', 'jumpsuit'], ['romper', 'jumpsuit'], ['playsuit', 'jumpsuit'], ['overalls', 'jumpsuit'], ['dungarees', 'jumpsuit'],
   ['long sleeve blouse', 'blouse'], ['long sleeve sweater', 'sweater'], ['long sleeve cardigan', 'cardigan'], ['long sleeve hoodie', 'hoodie'], ['long sleeve crop top', 'croptop'],
   ['long sleeve', 'longsleeve'], ['henley', 'longsleeve'], ['thermal top', 'longsleeve'], ['thermal shirt', 'longsleeve'], ['thermal tee', 'longsleeve'], ['ls', 'longsleeve'],
@@ -78,15 +81,30 @@ const KIND_WORDS = [
   ['thermal', 'longsleeve'], // last: "thermal leggings" are leggings
 ];
 
+// Plain nouns that a word before them can make more exact: "tank top" is a tank, "long sleeve tee" long
+// sleeves, "tote bag" a tote, "puffer jacket" a puffer (but "denim jacket" stays a jacket: jeans aren't a layer).
+const GENERIC = new Set(['top', 'tee', 't-shirt', 'tshirt', 'shirt', 'bag', 'jacket', 'coat', 'shoes', 'shoe']);
+const WORD_RES = KIND_WORDS.map(([word, kind]) => ({ word, kind, re: new RegExp(`[ \\-]${word.replace('-', '\\-')}s?(?=[ \\-])`, 'g') }));
+
 // Guess the kind (and so the type) from a typed name. Returns null if nothing matches.
 export function guessKind(name) {
-  // "long-sleeve", "long sleeved", "longsleeve" all read as "long sleeve".
-  const text = ` ${String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ').replace(/\blong[- ]?sleeved?\b/g, 'long sleeve')} `;
-  for (const [word, kind] of KIND_WORDS) {
-    const re = new RegExp(`[ \\-]${word.replace('-', '\\-')}s?(?=[ \\-])`);
-    if (re.test(text)) return kind;
+  // "long-sleeve", "long sleeved", "longsleeve" all read as "long sleeve". What follows "with", "for",
+  // "from" or "by" is about something else ("jumpsuit with belt", "bag for work").
+  const lower = String(name || '').toLowerCase().replace(/[^a-z\- ]+/g, ' ').replace(/\blong[- ]?sleeved?\b/g, 'long sleeve');
+  const text = ` ${lower.replace(/\s(with|w|for|from|by)\s.*$/, '')} `;
+  const hits = [];
+  for (const { word, kind, re } of WORD_RES) {
+    re.lastIndex = 0;
+    for (const m of text.matchAll(re)) hits.push({ word, kind, start: m.index, end: m.index + m[0].length, len: m[0].length });
   }
-  return null;
+  if (!hits.length) return null;
+  hits.sort((a, b) => b.end - a.end || b.len - a.len);
+  const last = hits[0];
+  if (GENERIC.has(last.word)) {
+    const before = hits.find((h) => h.end <= last.start + 1 && !GENERIC.has(h.word) && typeOf(h.kind) === typeOf(last.kind));
+    if (before) return before.kind;
+  }
+  return last.kind;
 }
 
 // Fabric pattern from a typed name ("striped tee", "floral dress", "denim jacket").

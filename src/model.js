@@ -1,9 +1,10 @@
 // Everything ClothesIt keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612220658';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612220658';
-import { PATTERNS } from './icons.js?v=202612220658';
-import { cleanArrange } from './layout.js?v=202612220658';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612230351';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612230351';
+import { PATTERNS } from './icons.js?v=202612230351';
+import { cleanArrange } from './layout.js?v=202612230351';
+import { cleanRules } from './rules.js?v=202612230351';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -17,9 +18,12 @@ export function emptyState() {
     outfits: [], // the lookbook: saved outfits
     diary: [], // { date: 'YYYY-MM-DD', itemIds: [], outfitId, note }
     wishlist: [], // { id, name, type, kind, colour, note, link, addedAt }
-    ratings: {}, // 'idA|idB' → swipe score for that pair (likes +1, passes -1)
+    ratings: {}, // 'idA|idB' → what the app learned about that pair (Wear this +1, Another −0.25, …), −5..5
+    rules: [], // your pairing rules by kind / type / tag: { id, a: 'kind:sweatpants', b: 'kind:blazer', verdict: 'never' | 'goes' }
     customTags: [], // tags you made, offered as chips
-    settings: { unit: null, place: null, mood: null, installHintDismissed: false, persistAsked: false },
+    // vibe: { id, date } (Change vibe on Today; back to automatic the next day) · builtinOff: built-in rules
+    // you switched off · filedOk: pieces you said are filed right even though the name says otherwise
+    settings: { unit: null, place: null, vibe: null, builtinOff: [], filedOk: [], installHintDismissed: false, persistAsked: false },
   };
 }
 
@@ -62,6 +66,8 @@ function cleanItem(raw) {
     useCutout: !!raw.useCutout,
     laundry: !!raw.laundry,
     favourite: !!raw.favourite,
+    goes: [...new Set(arr(raw.goes).filter((x) => typeof x === 'string' && x !== String(raw.id)))], // your pairs (rules.js)
+    never: [...new Set(arr(raw.never).filter((x) => typeof x === 'string' && x !== String(raw.id)))],
     notes: String(raw.notes || ''),
     addedAt: raw.addedAt || todayISO(),
   };
@@ -73,6 +79,11 @@ export function normalise(raw) {
   if (!raw || typeof raw !== 'object') return s;
   s.items = arr(raw.items).map(cleanItem).filter(Boolean);
   const ids = new Set(s.items.map((i) => i.id));
+  for (const it of s.items) {
+    it.goes = it.goes.filter((id) => ids.has(id));
+    it.never = it.never.filter((id) => ids.has(id));
+  }
+  s.rules = cleanRules(raw.rules);
   s.outfits = arr(raw.outfits)
     .filter((o) => o && o.id && o.pieces && typeof o.pieces === 'object')
     .map((o) => ({ id: o.id, name: String(o.name || ''), pieces: { ...o.pieces }, mood: o.mood || null, createdAt: o.createdAt || todayISO(), weather: o.weather || null, arrange: cleanArrange(o.arrange) }));
@@ -83,6 +94,7 @@ export function normalise(raw) {
   s.ratings = raw.ratings && typeof raw.ratings === 'object' ? { ...raw.ratings } : {};
   s.customTags = strs(raw.customTags);
   s.settings = { ...s.settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) };
+  for (const k of ['builtinOff', 'filedOk']) s.settings[k] = arr(s.settings[k]).filter((x) => typeof x === 'string');
   return s;
 }
 
@@ -130,6 +142,10 @@ export function removeItem(state, id) {
   const i = state.items.findIndex((x) => x.id === id);
   if (i < 0) return null;
   const [item] = state.items.splice(i, 1);
+  for (const it of state.items) {
+    it.goes = (it.goes || []).filter((x) => x !== id);
+    it.never = (it.never || []).filter((x) => x !== id);
+  }
   for (const o of state.outfits) for (const slot of Object.keys(o.pieces)) if (o.pieces[slot] === id) delete o.pieces[slot];
   for (const d of state.diary) d.itemIds = d.itemIds.filter((x) => x !== id);
   return item;
@@ -202,13 +218,27 @@ export function timesWorn(state, id) {
 export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export function rateOutfit(state, pieces, like) {
-  const ids = Object.values(pieces).filter(Boolean);
+  learn(state, pieces, like ? 1 : -1);
+}
+
+// Nudge what the app knows about every pair in an outfit: Wear this +1, Another −0.25, the two
+// choices you didn't take −0.15. `only` limits it to the pairs one piece is in (a swapped-out piece).
+export function learn(state, pieces, delta, only = null) {
+  const ids = [...new Set(Object.values(pieces).filter(Boolean))];
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
+      if (only && ids[i] !== only && ids[j] !== only) continue;
       const k = pairKey(ids[i], ids[j]);
-      state.ratings[k] = Math.max(-5, Math.min(5, (state.ratings[k] || 0) + (like ? 1 : -1)));
+      const v = Math.round(Math.max(-5, Math.min(5, (state.ratings[k] || 0) + delta)) * 100) / 100;
+      if (v === 0) delete state.ratings[k];
+      else state.ratings[k] = v;
     }
   }
+}
+
+// "Forget this": the app drops what it learned about a pair.
+export function forgetPair(state, key) {
+  delete state.ratings[key];
 }
 
 // ---------- Wishlist ----------

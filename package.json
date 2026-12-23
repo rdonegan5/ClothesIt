@@ -12,6 +12,7 @@
     "stamp": "node scripts/bump-version.mjs",
     "icons": "node scripts/make-icons.mjs",
     "shots": "node scripts/shots.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1"
   },
   "engines": {

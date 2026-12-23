@@ -1,25 +1,25 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612220658';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612220658';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612220658';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612220658';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612220658';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612220658';
-import * as M from './model.js?v=202612220658';
-import { generate, reshuffle, makeContext, SLOT_LABEL, slotOf } from './outfit.js?v=202612220658';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612220658';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612220658';
-import { findGaps } from './gaps.js?v=202612220658';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612220658';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612220658';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612220658';
-import { createSwipe } from './swipe.js?v=202612220658';
-import * as F from './filter.js?v=202612220658';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612220658';
-import { drawCard, cardFileName } from './share.js?v=202612220658';
-import { demoState } from './demo.js?v=202612220658';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612220658';
-import { extractURL, siteName, imageProxyURL, boughtNote, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612220658';
+import * as db from './db.js?v=202612230351';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612230351';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612230351';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612230351';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612230351';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612230351';
+import * as M from './model.js?v=202612230351';
+import { generate, reshuffle, choices, makeContext, missingLine, canPair, slotOf } from './outfit.js?v=202612230351';
+import { misfiled, setPair, BUILTINS, addRule, removeRule, selectorOptions, selectorLabel, learnedPairs } from './rules.js?v=202612230351';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612230351';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612230351';
+import { findGaps } from './gaps.js?v=202612230351';
+import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612230351';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612230351';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612230351';
+import * as F from './filter.js?v=202612230351';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612230351';
+import { drawCard, cardFileName } from './share.js?v=202612230351';
+import { demoState } from './demo.js?v=202612230351';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612230351';
+import { extractURL, siteName, imageProxyURL, boughtNote, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612230351';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -32,16 +32,15 @@ const standalone = () => navigator.standalone === true || matchMedia('(display-m
 let state = M.emptyState();
 let weather = null; // today's, from Open-Meteo or picked by hand
 let weatherError = '';
-let outfit = null; // { pieces, why }
-let locks = {};
-let todayMode = 'flat';
+let outfit = null; // today's suggestion: { pieces, why, missing, anchor, arrange }
+let todayMode = 'one'; // one big outfit, or 'three' choices side by side
+let trio = null; // the three choices
+let anchorId = null; // "Start from one piece": the outfit is built around it
+let changing = false; // today is logged, but you asked to pick something else
+let menuOpen = false; // the ⋯ menu on Today's outfit
+let closetMode = 'clothes'; // the Closet shows your clothes or the Wishlist
 let looksMode = 'book';
 let diaryMonth = null; // { y, m }
-let deck = []; // swipe mode queue
-let swipeCount = 0;
-const swiper = createSwipe();
-let swipeBusy = false; // a card is flying out; nothing else fires until the next one is in
-let lastSwipe = null; // { o, like, ratings, savedId } for Undo
 
 // Button style: Soft is the default (set on <html>); ?btn=glass | stitch | soft still shows the round-4 mock-ups.
 {
@@ -150,28 +149,29 @@ function toast(text, undo, label = 'Undo') {
 }
 
 // ---------- Navigation ----------
-// Phone: a tab bar (Closet, Today, Looks, Wishlist). Wide screens: a sidebar (Closet, Outfits, Calendar,
-// Wishlist) with Today docked on the right, always visible. Outfits and Calendar are the two halves of Looks.
+// Three screens, on phones and PCs alike: Today, Closet (with the Wishlist inside it) and Looks (saved
+// looks and the diary). Phones have a tab bar, PCs a sidebar. The address names what's showing:
+// #today, #closet, #wish, #looks, #diary (older #outfits and #calendar still work).
 const WIDE = matchMedia('(min-width: 1080px)');
-let current = 'closet'; // the screen's name in the address (#closet, #outfits…)
+let current = 'today';
 
-// On phones the four screens sit side by side in a pager (<main>, scroll-snap): swipe between them,
-// or tap a tab and it slides. All four stay rendered so a swipe never shows a blank page.
-const PAGES = ['closet', 'today', 'looks', 'wish'];
+// On phones the three screens sit side by side in a pager (<main>, scroll-snap): swipe between them,
+// or tap a tab and it slides. All three stay rendered so a swipe never shows a blank page.
+const PAGES = ['today', 'closet', 'looks'];
 const pager = $('main');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-function viewOf(name) {
-  return name === 'outfits' || name === 'calendar' ? 'looks' : name;
-}
+const ROUTES = { today: 'today', closet: 'closet', wish: 'closet', looks: 'looks', outfits: 'looks', diary: 'looks', calendar: 'looks' };
+const viewOf = (name) => ROUTES[name] || 'today';
+// The address for what's showing now.
+const routeOf = (view) => (view === 'closet' ? (closetMode === 'wish' ? 'wish' : 'closet') : view === 'looks' ? (looksMode === 'diary' ? 'diary' : 'looks') : 'today');
 
-function setActive(name) {
-  current = name;
-  const view = viewOf(name);
+function setActive(view) {
+  current = routeOf(view);
   document.body.dataset.view = view;
-  for (const b of $$('.tabs [data-view]')) b.toggleAttribute('aria-current', b.dataset.view === name || (b.dataset.view === 'looks' && view === 'looks'));
-  $('#looks-title').textContent = looksMode === 'diary' ? 'Calendar' : 'Outfits';
-  if (location.hash !== `#${name}`) history.replaceState(null, '', `${location.search}#${name}`);
+  document.body.dataset.closet = closetMode;
+  for (const b of $$('.tabs [data-view]')) b.toggleAttribute('aria-current', b.dataset.view === view);
+  if (location.hash !== `#${current}`) history.replaceState(null, '', `${location.search}#${current}`);
 }
 
 // While a tab tap slides the pager, ignore the in-between positions (they'd flip the active tab).
@@ -179,22 +179,23 @@ let pageTarget = null;
 let pageTargetTimer = 0;
 
 function show(name, { instant = false } = {}) {
-  if (!['closet', 'today', 'looks', 'outfits', 'calendar', 'wish'].includes(name)) name = 'closet';
+  if (!ROUTES[name]) name = 'today';
+  if (name === 'wish') closetMode = 'wish';
+  if (name === 'closet') closetMode = 'clothes';
   if (name === 'outfits') looksMode = 'book';
-  if (name === 'calendar') looksMode = 'diary';
-  if (name === 'looks') name = looksMode === 'diary' ? 'calendar' : 'outfits';
-  if (WIDE.matches && name === 'today') name = 'closet';
+  if (name === 'diary' || name === 'calendar') looksMode = 'diary';
   const view = viewOf(name);
+  menuOpen = false;
   if (WIDE.matches) {
-    for (const s of $$('.view')) s.hidden = !(s.id === `view-${view}` || s.id === 'view-today');
-    setActive(name);
+    for (const s of $$('.view')) s.hidden = s.id !== `view-${view}`;
+    setActive(view);
     render();
     window.scrollTo(0, 0);
     return;
   }
   for (const s of $$('.view')) s.hidden = false;
   const was = document.body.dataset.view;
-  setActive(name);
+  setActive(view);
   render();
   const i = PAGES.indexOf(view);
   if (was === view && !instant) return $(`#view-${view}`).scrollTo({ top: 0, behavior: 'smooth' });
@@ -217,8 +218,9 @@ pager.addEventListener('scroll', () => {
     }
     const view = PAGES[Math.round(pager.scrollLeft / w)];
     if (view && view !== document.body.dataset.view) {
-      setActive(view === 'looks' ? (looksMode === 'diary' ? 'calendar' : 'outfits') : view);
+      setActive(view);
       closeAllCams(document);
+      if (menuOpen) { menuOpen = false; renderToday(); }
     }
   });
 }, { passive: true });
@@ -240,18 +242,16 @@ function trackViewport() {
 }
 trackViewport();
 
-// Phones render every page (the pager shows them side by side); wide screens the one shown plus Today.
+// Phones render every page (the pager shows them side by side); wide screens the one shown.
 function render(view = document.body.dataset.view) {
   const all = !WIDE.matches;
+  if (all || view === 'today') renderToday();
   if (all || view === 'closet') renderCloset();
-  if (all || view === 'today' || WIDE.matches) renderToday();
   if (all || view === 'looks') renderLooks();
-  if (all || view === 'wish') renderWish();
   renderFilterSide();
-  updateLogButtons();
 }
 
-// ---------- Today's log: header buttons and the reminder ----------
+// ---------- Icons ----------
 const CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
 const FLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 7 0 0 1 12.2-2.8L19 8M19 4v4h-4M19 15a7 7 0 0 1-12.2 2.8L5 16M5 20v-4h4"/></svg>';
 const LIB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
@@ -260,21 +260,7 @@ const OUT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5h
 const LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const CLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h4"/></svg>';
 
-function updateLogButtons() {
-  const done = !!M.diaryFor(state, M.todayISO());
-  for (const b of $$('.log-btn')) b.classList.toggle('done', done);
-  const side = $('.side-log');
-  if (side) side.textContent = done ? '✓ Today is logged' : 'Log today';
-}
-
-function logReminder() {
-  const today = M.todayISO();
-  if (M.diaryFor(state, today) || state.items.length < 2 || state.settings.remindHidden === today) return '';
-  return `<div class="card remind"><span class="r-ic">${CAM_SVG}</span><span class="r-text"><b>Today's outfit</b><small>Snap it, tick the pieces</small></span>
-    <button type="button" class="btn small primary" data-act="log">Log it</button><button type="button" class="x" data-act="hide-remind" aria-label="Not today">✕</button></div>`;
-}
-
-// ---------- Closet ----------
+// ---------- Closet (your clothes, or the Wishlist) ----------
 function installHint() {
   if (DEMO || standalone() || state.settings.installHintDismissed || !isIOS) return '';
   return `<div class="card hint stitch">
@@ -291,12 +277,25 @@ const setCombos = (list) => { state.settings.savedFilters = list; save(); };
 const itemName = (id) => M.findItem(state, id)?.name || 'a piece';
 const chipLabels = { typeLabel: (v) => TYPES.find((t) => t.id === v)?.label || v, moodLabel: (v) => MOOD_TAGS.find((m) => m.id === v)?.label || v, weatherLabel: (v) => WEATHER_TAGS.find((w) => w.id === v)?.label || v, itemName };
 
+// Pieces whose name says another type than they're filed as (a photo starts as a T-shirt): one card, one sheet.
+function filedCard() {
+  const n = misfiled(state).length;
+  if (!n) return '';
+  return `<div class="card hint filed"><span><b>${n} piece${n === 1 ? '' : 's'} may be filed wrong</b><br><small>${n === 1 ? 'Its name says' : 'Their names say'} another type, so outfits can come out odd.</small></span>
+    <button type="button" class="btn small" data-act="filed">Check</button></div>`;
+}
+
 function renderCloset() {
-  const body = $('#closet-body');
+  for (const b of $$('#closet-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === closetMode));
+  document.body.dataset.closet = closetMode;
+  $('#closet-body').hidden = closetMode !== 'clothes';
+  $('#wish-body').hidden = closetMode !== 'wish';
   const items = state.items;
   // The corner + hides while the closet is empty (remembered, so the next load paints it right away).
   document.documentElement.classList.toggle('closet-empty', !items.length);
   if (!DEMO) try { localStorage.setItem('cb-empty', items.length ? '0' : '1'); } catch {}
+  if (closetMode === 'wish') return renderWish();
+  const body = $('#closet-body');
   if (!items.length) {
     body.innerHTML = `${installHint()}<div class="empty first"><button type="button" class="big-add" data-act="add" aria-label="Add your first piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <p>Add your first piece.</p><a class="link-quiet" href="?demo">or see a sample closet</a>${vineBreak()}</div>`;
@@ -308,7 +307,7 @@ function renderCloset() {
   const list = combos();
   const on = F.comboMatching(list, filters);
   const active = F.activeChips(filters, chipLabels);
-  body.innerHTML = `${installHint()}${WIDE.matches ? '' : logReminder()}
+  body.innerHTML = `${installHint()}${filedCard()}
     ${DEMO ? '<div class="card hint demo">Sample closet, not saved · <a href="./">Start yours</a></div>' : ''}
     <div class="find-row"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Name, colour, tag…" value="${esc(filters.q)}" autocomplete="off" enterkeyhint="search" /></label>
       <button type="button" class="btn filter-btn" data-act="filter" aria-label="Filter${n ? `, ${n} on` : ''}">${FILTER_SVG}<span>Filter</span>${n ? `<b class="count">${n}</b>` : ''}</button></div>
@@ -512,14 +511,38 @@ function renderItemSheet() {
       <label class="toggle"><input type="checkbox" id="item-laundry" ${it.laundry ? 'checked' : ''}/><span>🧺 In the laundry</span></label>
       <label class="toggle"><input type="checkbox" id="item-fav" ${it.favourite ? 'checked' : ''}/><span>♥ Favourite</span></label>
     </div>
+    ${it.id ? pairFields(it) : ''}
     <label class="field"><span>Notes</span><textarea id="item-notes" rows="2" placeholder="Size, where it's from, how to wash it…">${esc(it.notes)}</textarea></label>
-    ${it.id ? `<p class="muted small">Worn ${worn} time${worn === 1 ? '' : 's'}${last ? `, last on ${prettyDate(last)}` : ''}. <button type="button" class="link" data-act="goes-this">What goes with this?</button></p>` : ''}
+    ${it.id ? `<p class="muted small">Worn ${worn} time${worn === 1 ? '' : 's'}${last ? `, last on ${prettyDate(last)}` : ''}.</p>` : ''}
   </div>
   <div class="sheet-foot">
     ${it.id ? '<button type="button" class="btn ghost danger" data-act="delete-item">Delete</button>' : '<span></span>'}
     <button type="button" class="btn primary" data-act="save-item">${it.id ? 'Save' : 'Add to closet'}</button>
   </div>`;
   hydrate(d);
+}
+
+// Your own pairs for this piece: always fine together (Goes with), never in one outfit (Never with).
+// They beat every other rule; the outfit maker fills in the rest.
+function pairFields(it) {
+  const row = (list, which) => {
+    const chips = (it[list] || []).map((id) => M.findItem(state, id)).filter(Boolean)
+      .map((o) => `<button type="button" class="chip pair" data-unpair="${list}|${o.id}" aria-label="Remove ${esc(o.name)}">${pic(o, 'tiny')}${esc(o.name)}<span aria-hidden="true">✕</span></button>`).join('');
+    return `<div class="chips wrap pair-row">${chips}<button type="button" class="chip add" data-act="pair-add" data-list="${list}">＋ ${chips ? 'More' : 'Pick pieces'}</button></div>`;
+  };
+  return `<div class="field pairs"><span>Goes with <small>always fine together</small></span>${row('goes')}</div>
+    <div class="field pairs"><span>Never with <small>never in one outfit</small></span>${row('never')}</div>`;
+}
+
+// After saving a piece: its pairs go onto the other pieces too, so both sides agree.
+function syncPairs(id) {
+  const it = M.findItem(state, id);
+  if (!it) return;
+  for (const o of state.items) {
+    if (o.id === id) continue;
+    const want = it.never.includes(o.id) ? 'never' : it.goes.includes(o.id) ? 'goes' : null;
+    if ((o.goes || []).includes(id) !== (want === 'goes') || (o.never || []).includes(id) !== (want === 'never')) setPair(it, o, want);
+  }
 }
 
 function readItemFields() {
@@ -541,6 +564,14 @@ function syncAddButton(input) {
 // Typing a name (with no photo) picks the drawing and colour as you go.
 document.addEventListener('input', (e) => {
   if (e.target.id === 'wish-q' || e.target.id === 'add-link') syncAddButton(e.target);
+  if (e.target.id === 'pick-q') {
+    pickQ = e.target.value;
+    const pos = e.target.selectionStart;
+    renderPick();
+    const q = $('#pick-q');
+    q.focus();
+    try { q.setSelectionRange(pos, pos); } catch {}
+  }
   if (e.target.id === 'closet-q') {
     filters = { ...filters, q: e.target.value };
     const pos = e.target.selectionStart;
@@ -552,6 +583,30 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', async (e) => {
+  // Settings → Outfit rules: a built-in rule on or off.
+  if (e.target.dataset?.builtin) {
+    const id = e.target.dataset.builtin;
+    const off = new Set(state.settings.builtinOff || []);
+    if (e.target.checked) off.delete(id);
+    else off.add(id);
+    state.settings.builtinOff = [...off];
+    outfit = null;
+    trio = null;
+    save();
+    return render();
+  }
+  // A new photo starts as a T-shirt: its name picks the type too, until you tap a type yourself
+  // (otherwise a "Green dress" photo stays a top, and outfits come out as a dress with trousers).
+  if (e.target.id === 'item-name' && draft && draft.photoId && !draft.id && !draft.typePicked) {
+    const k = guessKind(e.target.value);
+    readItemFields();
+    if (k && k !== draft.kind) {
+      Object.assign(draft, { kind: k, type: typeOf(k) });
+      if (!draft.weather.length) draft.weather = suggestedWeather(k);
+      if (!draft.moods?.length) draft.moods = suggestedMoods(k);
+      renderItemSheet();
+    }
+  }
   if (e.target.id === 'item-name' && draft && !draft.photoId && !draft.id) {
     const k = guessKind(e.target.value);
     const cs = guessColours(e.target.value);
@@ -622,7 +677,9 @@ function saveItem() {
   const oldPhoto = isNew ? null : M.findItem(state, draft.id)?.photoId;
   if (oldPhoto && oldPhoto !== draft.photoId && !DEMO) { forgetPhoto(oldPhoto); db.deletePhoto(oldPhoto); }
   if (isNew) M.addItem(state, draft);
-  else M.updateItem(state, draft.id, draft);
+  else { M.updateItem(state, draft.id, draft); syncPairs(draft.id); }
+  outfit = null; // a changed piece can change today's outfit
+  trio = null;
   save();
   closeSheet($('#dlg-item'));
   render();
@@ -973,38 +1030,42 @@ function setManual(bucket, rain) {
   outfit = null;
 }
 
-// ---------- Today: flat-lay ----------
+// ---------- Today: one outfit, Wear this / Another ----------
+// The one job: what to wear today. One big outfit with a short "why", Wear this (logs it) and Another.
+// Under it, three quiet ways to steer: Change vibe, 3 choices side by side, Start from one piece.
+// Tap a piece to swap just that piece; ⋯ on the card holds Save to Looks, Share and Arrange.
+// The vibe (mood/occasion) is automatic unless you pick one, and goes back to automatic the next day.
+const vibe = () => (state.settings.vibe?.date === M.todayISO() ? state.settings.vibe.id : null);
+const vibeTag = (id) => MOOD_TAGS.find((m) => m.id === id);
+let seedNext = params.get('seed') ? Number(params.get('seed')) : null; // ?seed= makes screenshots repeat
 function ctx(seed) {
-  return makeContext(state, { weather, mood: state.settings.mood, seed });
+  const s = seed ?? (seedNext !== null ? seedNext++ : undefined);
+  return makeContext(state, { weather, mood: vibe(), seed: s });
 }
 
-function weatherCard() {
+const VIBE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7ZM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z"/></svg>';
+const THREE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="5.5" height="12" rx="1.6"/><rect x="9.25" y="4.5" width="5.5" height="15" rx="1.6"/><rect x="16" y="6" width="5.5" height="12" rx="1.6"/></svg>';
+const ONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2.5"/></svg>';
+const PIECE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>';
+const MORE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
+const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></svg>';
+
+// The weather, small, at the top of Today (tap: where you are, or pick it by hand).
+function weatherPill() {
   const unit = state.settings.unit || 'C';
-  if (!weather) {
-    return `<button type="button" class="card weather none" data-act="place"><span class="w-emoji">🌤️</span><span><b>Set the weather</b><br><small>${esc(weatherError || 'Your town, or pick it by hand')}</small></span></button>`;
-  }
-  const where = state.settings.manualWeather?.date === M.todayISO() ? 'picked by you' : state.settings.place?.name || '';
-  const range = weather.manual ? '' : ` · ${showTemp(weather.lowC, unit)}–${showTemp(weather.highC, unit)}`;
+  if (!weather) return `<button type="button" class="wx-pill none" data-act="place" title="${esc(weatherError || 'Your town, or pick it by hand')}"><span class="wx-e" aria-hidden="true">🌤️</span><span>Set the weather</span></button>`;
   const big = weather.manual ? BUCKETS.find((b) => b.id === weather.bucket).label : showTemp(weather.tempC, unit);
-  const what = weather.manual ? (weather.rain ? 'and rainy' : '') : weather.label;
-  const tip = { hot: 'light & breezy', warm: 'easy layers', mild: 'bring a layer', cold: 'bundle up' }[weather.bucket] + (weather.rain ? ' · ☔' : '');
-  return `<button type="button" class="card weather stitch" data-act="place"><span class="w-emoji">${weather.emoji}</span>
-    <span class="w-text"><span class="w-line"><b>${big}</b> ${esc(what)}</span><small>${esc([tip, where, range.replace(' · ', ''), weatherError ? 'offline copy' : ''].filter(Boolean).join(' · '))}</small></span>
-    <span class="w-change">Change</span></button>`;
+  const what = weather.manual ? (weather.rain ? 'rainy' : '') : weather.label;
+  return `<button type="button" class="wx-pill" data-act="place" aria-label="Weather: ${esc(`${big} ${what}`.trim())}. Change it"><span class="wx-e" aria-hidden="true">${weather.emoji}</span><b>${esc(big)}</b>${what ? `<span class="wx-l">${esc(what)}</span>` : ''}${weatherError ? '<small>offline</small>' : ''}</button>`;
 }
 
-function moodPicker() {
-  const m = state.settings.mood;
-  return `<div class="chips scroll mood" role="group" aria-label="Mood">
-    <button type="button" class="chip" data-pick-mood="" aria-pressed="${!m}">✿ Any mood</button>
-    ${MOOD_TAGS.map((t) => `<button type="button" class="chip" data-pick-mood="${t.id}" aria-pressed="${m === t.id}">${t.emoji} ${t.label}</button>`).join('')}</div>`;
+function renderTodayHead() {
+  $('#today-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  $('#today-weather').innerHTML = weatherPill();
 }
-
-const LOCK_SVG = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="${on ? 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5' : 'M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6'}"/></svg>`;
-const SLOT_ORDER = ['accessory', 'outer', 'top', 'dress', 'bottom', 'shoes', 'bag'];
 
 // The outfit laid out as worn (layout.js): pieces overlap like clothes stacked on a bed.
-// With controls, tapping a piece swaps it, and a strip under the board has ↻ and lock per piece.
+// With controls, tapping a piece swaps just that piece.
 // Where each piece sits: the automatic layout, with any pieces moved by hand (arrange) on top.
 function outfitBoxes(pieces, arrange) {
   const byId = new Map(state.items.map((i) => [i.id, i]));
@@ -1020,7 +1081,7 @@ function outfitBoxes(pieces, arrange) {
 }
 
 function flatlay(pieces, { controls = false, small = false, arrange = null, arranging = false } = {}) {
-  const { byId, present, boxes } = outfitBoxes(pieces, arrange);
+  const { byId, boxes } = outfitBoxes(pieces, arrange);
   const out = boxes
     .map((b) => {
       const it = byId.get(pieces[b.slot]);
@@ -1028,53 +1089,253 @@ function flatlay(pieces, { controls = false, small = false, arrange = null, arra
       const style = `left:${b.left}%;top:${b.top}%;width:${b.width}%;z-index:${b.z};--r:${b.rotate}deg`;
       if (arranging) return `<div class="piece movable" style="${style}" data-slot="${b.slot}">${inner}<i class="rz" data-rz aria-hidden="true"></i></div>`;
       return controls
-        ? `<button type="button" class="piece ${locks[b.slot] ? 'locked' : ''}" style="${style}" data-shuffle="${b.slot}" aria-label="Another ${SLOT_LABEL[b.slot]}">${inner}</button>`
+        ? `<button type="button" class="piece" style="${style}" data-shuffle="${b.slot}" aria-label="Swap the ${esc(lowerFirst(it.name))}">${inner}</button>`
         : `<div class="piece" style="${style}">${inner}</div>`;
     })
     .join('');
   const board = `<div class="board ${small ? 'small' : ''} ${arranging ? 'arranging' : ''}"><span class="board-flower" aria-hidden="true"></span>${out}</div>`;
-  if (!controls) return board;
   if (arranging) return `${board}<div class="arrange-bar"><span class="muted small">Drag to move · corner to resize</span><button type="button" class="btn small" data-act="arrange-reset">Auto layout</button><button type="button" class="btn small primary" data-act="arrange-done">Done</button></div>`;
-  const strip = SLOT_ORDER.filter((s) => present[s])
-    .map((s) => `<span class="slot-ctl ${locks[s] ? 'locked' : ''}">${pic(byId.get(pieces[s]), 'tiny')}<small>${SLOT_LABEL[s]}</small>
-      <button type="button" data-shuffle="${s}" aria-label="Another ${SLOT_LABEL[s]}">↻</button><button type="button" data-lock="${s}" aria-pressed="${!!locks[s]}" aria-label="Keep this ${SLOT_LABEL[s]}">${LOCK_SVG(!!locks[s])}</button></span>`)
-    .join('');
-  return `${board}<div class="slot-strip">${strip}</div>`;
+  return board;
+}
+const lowerFirst = (s) => String(s || '').replace(/^./, (c) => c.toLowerCase());
+
+// Today's suggestion stays until it can't be worn any more (a piece deleted or put in the wash).
+const wearable = (o) => o && Object.values(o.pieces).every((id) => { const it = M.findItem(state, id); return it && (M.available(it) || id === o.anchor); });
+function ensureOutfit() {
+  if (anchorId && !M.findItem(state, anchorId)) anchorId = null;
+  if (wearable(outfit) && (outfit.anchor || null) === anchorId) return;
+  outfit = generate(state, ctx(), { anchor: anchorId });
+}
+function ensureTrio() {
+  if (trio && trio.every(wearable) && trio.every((o) => (o.anchor || null) === anchorId)) return;
+  trio = choices(state, ctx(), 3, { anchor: anchorId });
+}
+// Another: a different outfit from the one showing (the generator keeps its best, so ask again if it's the same).
+function anotherOutfit(prev) {
+  const key = (o) => Object.values(o?.pieces || {}).sort().join();
+  let next = null;
+  for (let i = 0; i < 6; i++) {
+    next = generate(state, ctx(), { anchor: anchorId });
+    if (!prev || !next || key(next) !== key(prev)) break;
+  }
+  return next;
 }
 
-function ensureOutfit() {
-  if (outfit && Object.values(outfit.pieces).every((id) => M.findItem(state, id) && M.available(M.findItem(state, id)))) return;
-  outfit = generate(state, ctx(), { locks });
+// What's steering today's outfit, each with a ✕: the vibe you picked, the piece it's built around.
+function steerChips() {
+  const v = vibeTag(vibe());
+  const a = anchorId && M.findItem(state, anchorId);
+  const bits = [];
+  if (v) bits.push(`<button type="button" class="chip on" data-act="vibe-clear" aria-label="Vibe ${esc(v.label)}: back to automatic">${v.emoji} ${esc(v.label)}<span aria-hidden="true">✕</span></button>`);
+  if (a) bits.push(`<button type="button" class="chip on" data-act="anchor-clear" aria-label="Stop building around ${esc(a.name)}">${pic(a, 'tiny')}Built around ${esc(a.name)}<span aria-hidden="true">✕</span></button>`);
+  const note = changing ? '<p class="muted small center changing">Wear this replaces what you logged today. <button type="button" class="link" data-act="keep-worn">Keep that</button></p>' : '';
+  return `${bits.length ? `<div class="steer-chips">${bits.join('')}</div>` : ''}${note}`;
 }
+
+// The three quiet ways to steer, under the buttons.
+function steerRow() {
+  const three = todayMode === 'three';
+  return `<div class="steer">
+    <button type="button" class="steer-btn" data-act="vibe">${VIBE_SVG}<span>Change vibe</span></button>
+    <button type="button" class="steer-btn" data-act="${three ? 'one' : 'three'}">${three ? ONE_SVG : THREE_SVG}<span>${three ? 'One outfit' : '3 choices'}</span></button>
+    <button type="button" class="steer-btn" data-act="anchor">${PIECE_SVG}<span>Start from one piece</span></button></div>`;
+}
+
+// ⋯ on the outfit card: the less-used things, each in one place.
+function moreButton() {
+  return `<button type="button" class="more-btn" data-act="more" aria-label="More: save, share${todayWorn() ? '' : ', arrange'}" aria-expanded="${menuOpen}">${MORE_SVG}</button>`;
+}
+function moreMenu() {
+  if (!menuOpen) return '';
+  const worn = todayWorn();
+  return `<div class="card-menu" role="menu">
+    <button type="button" role="menuitem" data-act="save-look">${HEART_SVG}Save to Looks</button>
+    <button type="button" role="menuitem" data-act="share-outfit">${SHARE_SVG}Share as a picture</button>
+    ${worn ? '' : `<button type="button" role="menuitem" data-act="arrange">${MOVE_SVG}Arrange the pieces</button>`}</div>`;
+}
+
+// Today's diary entry, when it's logged and you haven't asked for something else.
+function todayWorn() {
+  const e = M.diaryFor(state, M.todayISO());
+  return e && (e.itemIds.length || e.photoId) && !changing ? e : null;
+}
+const wornPieces = (e) => piecesFor(e.itemIds, e.outfitId);
 
 function renderToday() {
+  renderTodayHead();
   const body = $('#today-body');
+  const e = todayWorn();
+  if (e) return renderWorn(body, e);
   const avail = state.items.filter(M.available);
-  const seg = `<div id="today-mode" class="seg" role="group" aria-label="Show as">${[['flat', 'Flat-lay'], ['swipe', 'Swipe']].map(([m, l]) => `<button type="button" data-mode="${m}" aria-pressed="${todayMode === m}">${l}</button>`).join('')}</div>`;
-  const base = `${logReminder()}${weatherCard()}${moodPicker()}`;
   if (avail.length < 2) {
-    body.innerHTML = `${base}${empty('Add a few pieces first.', '<button type="button" class="btn small primary" data-act="add">＋ Add a piece</button>')}`;
+    body.innerHTML = state.items.length
+      ? empty('Most of your clothes are in the wash.', '<button type="button" class="btn small primary" data-view="closet">Open your closet</button>')
+      : empty('Add a few pieces to your closet and today’s outfit shows up here.', '<button type="button" class="btn small primary" data-view="closet">Open your closet</button><br><a class="link-quiet" href="?demo#today">or try it with a sample closet</a>');
     return;
   }
-  if (todayMode === 'swipe') return renderSwipe(body, `${base}<div class="seg-row">${seg}</div>`);
+  const chips = steerChips();
+  if (todayMode === 'three') return renderThree(body, chips);
   ensureOutfit();
   if (!outfit) {
-    body.innerHTML = `${base}${empty('Nothing fits this weather yet.')}`;
+    body.innerHTML = `${chips}${empty('Nothing fits this weather yet.')}${steerRow()}`;
     return;
   }
-  const worn = M.diaryFor(state, M.todayISO());
-  body.innerHTML = `${base}<div class="seg-row">${seg}</div>
-    <div class="card look stitch">${flatlay(outfit.pieces, { controls: true, arrange: outfit.arrange, arranging })}
-      ${!arranging && outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}</div>
-    ${arranging ? '' : `<div class="actions">
-      <button type="button" class="btn" data-act="shuffle-all">↻ Shuffle</button>
-      <button type="button" class="btn" data-act="save-look">♡ Save</button>
-      <button type="button" class="btn primary" data-act="log-outfit">${worn ? '✓ Logged' : 'Log today'}</button>
-    </div>
-    <div class="row center tools"><button type="button" class="btn small ghost" data-act="arrange">${MOVE_SVG}Arrange</button><button type="button" class="btn small ghost" data-act="share-outfit">${SHARE_SVG}Share</button></div>
-    <p class="muted small center">Tap a piece to swap it.</p>`}`;
+  const miss = missingLine(outfit.missing, { weather });
+  body.innerHTML = `${chips}
+    <div class="card look stitch today-look">${arranging ? '' : moreButton()}${flatlay(outfit.pieces, { controls: true, arrange: outfit.arrange, arranging })}${arranging ? '' : moreMenu()}</div>
+    ${arranging ? '' : `<div class="today-side">${outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}${miss ? `<p class="missing-line">${esc(miss)}</p>` : ''}
+    <div class="today-actions"><button type="button" class="btn big" data-act="another">↻ Another</button><button type="button" class="btn primary big" data-act="wear">✓ Wear this</button></div>
+    ${steerRow()}</div>`}`;
   hydrate(body);
   if (arranging) bindArrange($('#today-body .board'), outfit);
+}
+
+// Three choices side by side: swipe between them on a phone, all three in a row on a PC.
+function renderThree(body, chips) {
+  ensureTrio();
+  if (!trio.length) {
+    body.innerHTML = `${chips}${empty('Nothing fits this weather yet.')}${steerRow()}`;
+    return;
+  }
+  body.innerHTML = `${chips}<div class="trio" role="list" aria-label="Three outfits">${trio.map((o, i) => `<div class="card look stitch trio-card" role="listitem">
+      <span class="trio-n">${i + 1} of ${trio.length}</span>${flatlay(o.pieces, { small: true })}
+      ${o.why ? `<p class="why">${esc(o.why)}</p>` : ''}${o.missing.length ? `<p class="missing-line">${esc(missingLine(o.missing, { weather }))}</p>` : ''}
+      <button type="button" class="btn primary wide" data-wear-choice="${i}">✓ Wear this</button></div>`).join('')}</div>
+    <p class="muted small center trio-foot"><span class="phone-only">Swipe for all three · </span><button type="button" class="link" data-act="three-new">Show 3 others</button></p>
+    ${steerRow()}`;
+  hydrate(body);
+}
+
+// Logged: the outfit you're wearing, the mirror photo if there is one, and the two things left to do.
+function renderWorn(body, e) {
+  const pieces = wornPieces(e);
+  const has = Object.keys(pieces).length;
+  body.innerHTML = `<div class="card look stitch today-look worn">${moreButton()}<span class="worn-badge">✓ Wearing this today</span>
+      ${has ? flatlay(pieces, { arrange: state.outfits.find((o) => o.id === e.outfitId)?.arrange }) : `<div class="worn-shot only">${dayShot(e)}</div>`}${moreMenu()}</div>
+    <div class="today-side">${e.photoId && has ? `<div class="worn-shot">${dayShot(e)}</div>` : ''}
+    ${e.note ? `<p class="why">${esc(e.note)}</p>` : ''}
+    <div class="today-actions"><button type="button" class="btn big" data-act="change-today">Pick something else</button><button type="button" class="btn primary big" data-act="log">${CAM_SVG}${e.photoId ? 'Change photo' : 'Mirror photo'}</button></div></div>`;
+  hydrate(body);
+}
+
+// Wear this: today's diary entry, and the app learns the pairs (+1; the choices you passed on −0.15).
+// A mirror photo or note already logged today stays. Undo puts everything back.
+function wearOutfit(o, { outfitId = null, others = [] } = {}) {
+  const today = M.todayISO();
+  const prev = M.diaryFor(state, today);
+  const before = prev ? JSON.parse(JSON.stringify(prev)) : null;
+  const ratings = { ...state.ratings };
+  const ids = Object.values(o.pieces).filter((id) => M.findItem(state, id));
+  const set = new Set(ids);
+  const look = outfitId || state.outfits.find((x) => { const v = Object.values(x.pieces); return v.length === set.size && v.every((id) => set.has(id)); })?.id || null;
+  M.wear(state, today, ids, { outfitId: look });
+  M.learn(state, o.pieces, 1);
+  for (const x of others) M.learn(state, x.pieces, -0.15);
+  changing = false;
+  menuOpen = false;
+  save();
+  render();
+  toast('Logged for today ✓', () => {
+    state.ratings = ratings;
+    state.diary = state.diary.filter((d) => d.date !== today);
+    if (before) { state.diary.push(before); state.diary.sort((a, b) => a.date.localeCompare(b.date)); }
+    save();
+    render();
+  });
+}
+
+// ---------- Change vibe (automatic unless you pick one; back to automatic tomorrow) ----------
+function openVibe() {
+  const d = $('#dlg-vibe');
+  const v = vibe();
+  d.innerHTML = `<div class="sheet-head"><h2>Change vibe</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body"><p class="muted small">Automatic goes by the weather and what you've worn lately. Pick a vibe to steer today's outfits; tomorrow it's back to automatic.</p>
+    <div class="vibes"><button type="button" class="vibe" data-vibe="" aria-pressed="${!v}"><span aria-hidden="true">✿</span>Automatic</button>
+    ${MOOD_TAGS.map((m) => `<button type="button" class="vibe" data-vibe="${m.id}" aria-pressed="${v === m.id}"><span aria-hidden="true">${m.emoji}</span>${esc(m.label)}</button>`).join('')}</div></div>`;
+  openSheet(d);
+}
+function setVibe(id) {
+  state.settings.vibe = id ? { id, date: M.todayISO() } : null;
+  outfit = null;
+  trio = null;
+  save();
+  renderToday();
+}
+
+// ---------- Pick a piece: "Start from one piece" on Today, and Goes with / Never with on a piece ----------
+let pickFor = null; // { mode: 'anchor' } or { mode: 'pair', list: 'goes' | 'never' } (on the item being edited)
+let pickQ = '';
+function openPick(mode) {
+  pickFor = mode;
+  pickQ = '';
+  renderPick();
+  openSheet($('#dlg-pick'));
+}
+function renderPick() {
+  const d = $('#dlg-pick');
+  if (!pickFor) return;
+  const anchor = pickFor.mode === 'anchor';
+  if (!anchor && !draft) return;
+  const pool = state.items.filter((i) => (anchor ? M.available(i) : i.id !== draft.id && canPair(draft, i)));
+  const q = pickQ.trim();
+  const shown = q ? pool.filter((i) => F.matchesSearch(i, q)) : pool;
+  const chosen = new Set(anchor ? [anchorId].filter(Boolean) : draft[pickFor.list] || []);
+  const opposite = new Set(anchor ? [] : draft[pickFor.list === 'goes' ? 'never' : 'goes'] || []);
+  const groups = TYPES.map((t) => ({ t, items: shown.filter((i) => i.type === t.id) })).filter((g) => g.items.length);
+  const title = anchor ? 'Start from one piece' : `${pickFor.list === 'goes' ? 'Goes with' : 'Never with'} ${draft.name}`;
+  const sub = anchor ? 'Pick a piece and today’s outfit is built around it.' : pickFor.list === 'goes' ? 'Always fine together. Your pairs beat every other rule.' : 'Never put in one outfit with it.';
+  d.innerHTML = `<div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body"><p class="muted small">${sub}</p>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="pick-q" type="search" placeholder="Name, colour, kind…" value="${esc(pickQ)}" autocomplete="off" enterkeyhint="search" /></label>
+    ${groups.map((g) => `<h3 class="pick-h">${esc(g.t.label)}</h3><div class="pick-grid">${g.items.map((i) => `<button type="button" class="pick ${opposite.has(i.id) ? 'opposite' : ''}" data-pick="${i.id}" aria-pressed="${chosen.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div>`).join('') || '<p class="muted small center">Nothing by that name.</p>'}
+  </div>${anchor ? '' : '<div class="sheet-foot"><span></span><button type="button" class="btn primary" data-act="pick-done">Done</button></div>'}`;
+  hydrate(d);
+}
+
+// ---------- Settings → Outfit rules: built-in rules, your rules by kind / type / tag, what it learned ----------
+function openRules() {
+  renderRules();
+  openSheet($('#dlg-rules'));
+}
+function renderRules() {
+  const d = $('#dlg-rules');
+  const off = state.settings.builtinOff || [];
+  const opts = selectorOptions(state.items);
+  const select = (id, label) => `<select id="${id}" aria-label="${label}">${['Kind', 'Type', 'Tag'].map((g) => { const o = opts.filter((x) => x.group === g); return o.length ? `<optgroup label="${g}">${o.map((x) => `<option value="${esc(x.sel)}">${esc(x.label)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`;
+  const learned = learnedPairs(state).slice(0, 12);
+  d.innerHTML = `<div class="sheet-head"><h2>Outfit rules</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body">
+    <p class="muted small">Every outfit has one top and bottom (or a dress), shoes, and a layer when it’s cold. Then, in this order: your pairs on a piece, your rules here, the built-in rules, and what the app has learned.</p>
+    <div class="field"><span>Built in</span>${BUILTINS.map((b) => `<label class="toggle rule-toggle"><input type="checkbox" data-builtin="${b.id}" ${off.includes(b.id) ? '' : 'checked'} /><span><b>${esc(b.label)}</b><small>${esc(b.detail)}</small></span></label>`).join('')}</div>
+    <div class="field"><span>Your rules</span>
+      ${state.rules.length ? `<div class="rule-list">${state.rules.map((r) => `<div class="rule-row"><span><b>${esc(selectorLabel(r.a))}</b> ${r.verdict === 'never' ? 'never with' : 'goes with'} <b>${esc(selectorLabel(r.b))}</b></span><button type="button" class="x small" data-unrule="${esc(r.id)}" aria-label="Remove this rule">✕</button></div>`).join('')}</div>` : '<p class="muted small">None yet. For example: Sweatpants never with Sneakers.</p>'}
+      ${opts.length ? `<div class="rule-add">${select('rule-a', 'First')}<select id="rule-v" aria-label="Rule"><option value="never">never with</option><option value="goes">goes with</option></select>${select('rule-b', 'Second')}<button type="button" class="btn small" data-act="rule-add">Add</button></div>` : ''}
+    </div>
+    <div class="field"><span>What it learned <small>from Wear this and Another</small></span>
+      ${learned.length ? learned.map((p) => `<div class="rule-row learned"><span class="pair-pics">${pic(p.a, 'tiny')}${pic(p.b, 'tiny')}</span><span class="rr-text">${esc(p.a.name)} + ${esc(p.b.name)}<small>${p.score > 0 ? 'you wear these together' : 'you pass on these together'}</small></span><button type="button" class="btn small ghost" data-forget="${esc(p.key)}">Forget</button></div>`).join('') : '<p class="muted small">Nothing yet. It learns as you tap Wear this and Another.</p>'}
+    </div>
+    <p class="muted small">Pairs for one piece: open it in the Closet, then Goes with or Never with.</p>
+  </div>`;
+  const rb = $('#rule-b', d);
+  if (rb && rb.options.length > 1) rb.selectedIndex = 1; // two different things to start from
+  hydrate(d);
+}
+
+// ---------- Pieces that may be filed wrong (the name says another type) ----------
+function openFiled() {
+  renderFiled();
+  openSheet($('#dlg-filed'));
+}
+function renderFiled() {
+  const d = $('#dlg-filed');
+  const list = misfiled(state);
+  const one = (type) => TYPES.find((t) => t.id === type)?.one || type;
+  d.innerHTML = `<div class="sheet-head"><h2>Check these pieces</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="sheet-body"><p class="muted small">Outfits go by a piece’s type. These names say another type than the one they’re filed as.</p>
+    ${list.length ? list.map((m) => `<div class="card filed-row"><span class="gap-pic">${pic(m.item)}</span><span class="gap-text"><b>${esc(m.item.name)}</b><small>Filed as ${esc(one(m.item.type))} · the name says ${esc(KIND_LABELS[m.kind])}</small>
+      <span class="row"><button type="button" class="btn small primary" data-refile="${m.item.id}|${m.kind}">Change to ${esc(KIND_LABELS[m.kind])}</button><button type="button" class="btn small ghost" data-fileok="${m.item.id}">It’s right</button></span></span></div>`).join('') : empty('All sorted.')}
+  </div>`;
+  hydrate(d);
 }
 
 // ---------- Share a look as a picture (Web Share on phones, a download on PCs) ----------
@@ -1187,127 +1448,6 @@ function bindArrange(board, target) {
   board.addEventListener('pointercancel', end);
 }
 
-// ---------- Today: swipe ----------
-function fillDeck() {
-  const c = ctx();
-  while (deck.length < 3) {
-    const o = generate(state, c, { tries: 90 });
-    if (!o) break;
-    deck.push(o);
-  }
-}
-
-function renderSwipe(body, base) {
-  fillDeck();
-  swiper.reset();
-  const undo = lastSwipe ? `<button type="button" class="link undo" data-act="swipe-undo">↶ Undo ${lastSwipe.like ? 'love' : 'pass'}</button>` : '';
-  if (!deck.length) {
-    body.innerHTML = `${base}${empty('Nothing to rate yet.', undo)}`;
-    return;
-  }
-  body.innerHTML = `${base}
-    <div class="deck">${deck.slice(0, 2).reverse().map((o, i, a) => `<div class="card look stitch swipe-card ${i === a.length - 1 ? 'front' : 'under'}">${flatlay(o.pieces, { small: true })}<p class="why">${esc(o.why)}</p>
-      <span class="stamp like">LOVE</span><span class="stamp nope">NOPE</span></div>`).join('')}</div>
-    <div class="actions swipe-actions">
-      <button type="button" class="round nope" data-act="swipe-no" aria-label="Not for me">✕</button>
-      <button type="button" class="round save" data-act="swipe-save" aria-label="Save to lookbook">♡</button>
-      <button type="button" class="round like" data-act="swipe-yes" aria-label="Love it">♥</button>
-    </div>
-    <p class="muted small center swipe-foot">→ love · ← pass${swipeCount ? ` · ${swipeCount} rated` : ''}${undo ? ` · ${undo}` : ''}</p>`;
-  hydrate(body);
-  bindSwipe($('.swipe-card.front', body));
-}
-
-// Paint the card where the gesture says it is (or back home when view is null).
-function paintCard(card, view, { spring = false } = {}) {
-  if (!card) return;
-  card.style.transition = spring ? '' : 'none';
-  card.classList.toggle('dragging', !spring);
-  card.style.transform = view && view.dx ? `translateX(${view.dx}px) rotate(${view.rotate}deg)` : '';
-  card.style.setProperty('--like', view ? view.like : 0);
-  card.style.setProperty('--nope', view ? view.nope : 0);
-}
-
-// The card owns its touches (touch-action: none): the page pager never sees a sideways drag that starts on it,
-// and a mostly-vertical drag scrolls the Today page by hand instead.
-function bindSwipe(card) {
-  if (!card) return;
-  const scroller = card.closest('.view');
-  let top0 = 0;
-  card.addEventListener('pointerdown', (e) => {
-    if (e.button > 0 || swipeBusy) return;
-    swiper.setWidth(card.offsetWidth);
-    if (!swiper.down(e.clientX, e.clientY, e.timeStamp, e.pointerId)) return;
-    try { card.setPointerCapture(e.pointerId); } catch {}
-    top0 = scroller ? scroller.scrollTop : 0;
-    paintCard(card, null);
-  });
-  card.addEventListener('pointermove', (e) => {
-    const v = swiper.move(e.clientX, e.clientY, e.timeStamp, e.pointerId);
-    if (v.phase === 'swipe') { e.preventDefault(); paintCard(card, v); }
-    else if (v.phase === 'scroll' && scroller) scroller.scrollTop = top0 - v.dy;
-  });
-  card.addEventListener('pointerup', (e) => {
-    const r = swiper.up(e.clientX, e.clientY, e.timeStamp, e.pointerId);
-    if (r.decision) swipe(r.decision === 'like', false, true);
-    else if (swiper.phase === 'idle') paintCard(card, null, { spring: true });
-  });
-  const stop = () => { if (swiper.phase !== 'done') { swiper.cancel(); paintCard(card, null, { spring: true }); } };
-  card.addEventListener('pointercancel', stop);
-  card.addEventListener('lostpointercapture', (e) => { if (swiper.phase === 'pending' || swiper.phase === 'swipe' || swiper.phase === 'scroll') stop(e); });
-}
-
-// Rotating the phone (or resizing) mid-swipe: spring the card back and start clean.
-function cancelSwipe() {
-  if (swiper.phase === 'done') return;
-  swiper.cancel();
-  paintCard($('.swipe-card.front'), null, { spring: true });
-}
-let swipeW = innerWidth;
-addEventListener('orientationchange', cancelSwipe);
-addEventListener('resize', () => { if (innerWidth !== swipeW) { swipeW = innerWidth; cancelSwipe(); } }); // not the iOS toolbar's height changes
-document.addEventListener('visibilitychange', cancelSwipe);
-
-function swipe(like, alsoSave = false, fromGesture = false) {
-  if (swipeBusy || !deck.length) return;
-  if (!fromGesture && !swiper.press()) return; // a button while a finger is on the card: ignore
-  swipeBusy = true;
-  const o = deck.shift();
-  const card = $('.swipe-card.front');
-  if (card) {
-    card.style.transition = '';
-    card.classList.remove('dragging');
-    card.style.transform = `translateX(${like ? 140 : -140}%) rotate(${like ? 18 : -18}deg)`;
-    card.style.setProperty(like ? '--like' : '--nope', 1);
-    card.style.opacity = '0';
-  }
-  const ratings = { ...state.ratings };
-  const before = new Set(state.outfits.map((x) => x.id));
-  M.rateOutfit(state, o.pieces, like);
-  let savedId = null;
-  if (alsoSave) {
-    const saved = M.saveOutfit(state, o.pieces, { mood: state.settings.mood, weather: weather?.bucket });
-    if (!before.has(saved.id)) savedId = saved.id;
-    toast(`Saved as “${saved.name}” ♡`);
-  }
-  lastSwipe = { o, like, ratings, savedId };
-  swipeCount++;
-  save();
-  setTimeout(() => { swipeBusy = false; renderToday(); }, 220);
-}
-
-function undoSwipe() {
-  if (swipeBusy || !lastSwipe) return;
-  const { o, ratings, savedId } = lastSwipe;
-  state.ratings = ratings;
-  if (savedId) M.removeOutfit(state, savedId);
-  deck.unshift(o);
-  swipeCount = Math.max(0, swipeCount - 1);
-  lastSwipe = null;
-  save();
-  renderToday();
-}
-
 // ---------- Looks: lookbook (Outfits) + diary (Calendar) ----------
 function renderLooks() {
   for (const b of $$('#looks-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === looksMode));
@@ -1329,7 +1469,7 @@ function openLook(id) {
   d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">✕</button></div>
     <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces, { arrange: o.arrange })}</div>
     <p class="muted small">Saved ${prettyDate(o.createdAt)} · worn ${state.diary.filter((d) => d.outfitId === o.id).length}×</p></div>
-    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="icon-btn share" data-act="share-look" aria-label="Share as a picture">${SHARE_SVG}</button><button type="button" class="btn" data-act="look-to-today">Edit on Today</button><button type="button" class="btn primary" data-act="look-wear">Log today</button></div>`;
+    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="icon-btn share" data-act="share-look" aria-label="Share as a picture">${SHARE_SVG}</button><button type="button" class="btn primary" data-act="look-wear">✓ Wear today</button></div>`;
   openSheet(d);
   hydrate(d);
 }
@@ -1456,7 +1596,7 @@ async function saveLog() {
     const ids = new Set(L.itemIds);
     const look = state.outfits.find((o) => { const v = Object.values(o.pieces); return v.length === ids.size && v.every((id) => ids.has(id)); });
     M.wear(state, L.date, L.itemIds, { outfitId: look?.id || L.outfitId || null, note: L.note, photoId });
-    if (outfit && Object.values(outfit.pieces).every((id) => ids.has(id))) M.rateOutfit(state, outfit.pieces, true);
+    changing = false;
     save();
     if (L.photoURL) URL.revokeObjectURL(L.photoURL);
     logDraft = null;
@@ -1673,7 +1813,7 @@ async function checkPrices() {
   }
   const dropped = state.wishlist.filter((w) => w.drop && !had.has(w.id));
   if (dropped.length) toast(`Price dropped: ${dropped[0].name}${dropped.length > 1 ? ` (+${dropped.length - 1})` : ''}`);
-  if (document.body.dataset.view === 'wish') renderWish();
+  if (closetMode === 'wish') renderWish();
 }
 
 let wishDraft = null;
@@ -1745,7 +1885,7 @@ async function openSettings() {
     <div class="field"><span>Style</span><div class="seg" role="group" aria-label="Style">${[['cozy', '🌸 Cozy'], ['wardrobe', '🪵 Wardrobe']].map(([id, l]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${document.documentElement.dataset.theme === id}">${l}</button>`).join('')}</div>
       <p class="small muted">Wardrobe: dark wood and brass instead of flowers.</p></div>
     <div class="field"><span>Temperature</span><div class="seg"><button type="button" data-unit="C" aria-pressed="${unit === 'C'}">°C</button><button type="button" data-unit="F" aria-pressed="${unit === 'F'}">°F</button></div></div>
-    <div class="field"><span>Weather place</span><button type="button" class="list-btn" data-act="place">${esc(state.settings.place?.name || 'Not set')} ›</button></div>
+    <div class="field"><span>Outfits</span><button type="button" class="list-btn" data-act="rules">Outfit rules <small>${state.rules.length ? `${state.rules.length} of yours` : 'and what it learned'}</small> ›</button></div>
     <div class="field"><span>Sample closet</span><a class="list-btn" href="?demo">Open the sample ›</a></div>
     <p class="small muted">Your clothes and photos stay on this device.</p>
     ${DEMO ? '' : '<button type="button" class="btn ghost danger wide" data-act="erase">Erase everything</button>'}
@@ -1815,6 +1955,8 @@ $('#file-backup').addEventListener('change', async (e) => {
     state = next;
     save();
     outfit = null;
+    trio = null;
+    anchorId = null;
     closeSheet($('#dlg-settings'));
     render();
     toast('Closet restored 🌸');
@@ -1846,11 +1988,15 @@ document.addEventListener('click', async (e) => {
     if (it) { M.updateItem(state, it.id, { favourite: !it.favourite }); save(); refreshFilters(); }
     return;
   }
+  // A tap anywhere but the ⋯ menu closes it.
+  if (menuOpen && !e.target.closest('.card-menu, .more-btn')) { menuOpen = false; renderToday(); }
   const t = e.target.closest('button, a[data-act]');
   if (!t) return;
   const act = t.dataset.act;
   if (t.hasAttribute('data-close')) return closeSheet(t.closest('dialog'));
-  if (t.dataset.view) return show(t.dataset.view);
+  // A tab goes back to what that screen last showed (Wishlist, Diary); other links name the page.
+  if (t.dataset.view) return show(t.closest('.tabs') ? routeOf(t.dataset.view) : t.dataset.view);
+  if (t.dataset.mode && t.closest('#closet-mode')) { closetMode = t.dataset.mode === 'wish' ? 'wish' : 'clothes'; return show(closetMode === 'wish' ? 'wish' : 'closet'); }
   if (t.dataset.themePick) { setTheme(t.dataset.themePick); for (const b of $$('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === t.dataset.themePick); return; }
 
   // Closet
@@ -1862,7 +2008,6 @@ document.addEventListener('click', async (e) => {
   if (act === 'filter-clear') { filters = F.emptyFilters(); pickingGoes = false; return refreshFilters(); }
   if (act === 'goes-pick') return startGoesPick();
   if (act === 'goes-cancel') { pickingGoes = false; return renderCloset(); }
-  if (act === 'goes-this' && draft?.id) { const id = draft.id; saveItem(); if (!draft) { filters = { ...F.toggle(F.emptyFilters(), 'goes', id), q: '' }; show('closet'); refreshFilters(); } return; }
   if (act === 'combos-edit') { editingCombos = !editingCombos; return refreshFilters(); }
   if (act === 'combo-save') {
     const name = prompt('Name these filters', '');
@@ -1892,7 +2037,6 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (act === 'hide-hint') { state.settings.installHintDismissed = true; save(); return renderCloset(); }
-  if (act === 'hide-remind') { state.settings.remindHidden = M.todayISO(); save(); return render(); }
 
   // Camera (the + sheet and the Today log)
   if (act === 'cam-flip') { const box = t.closest('.cam'); return openCam(box, camFacing(box) === 'user' ? 'environment' : 'user'); }
@@ -1908,7 +2052,6 @@ document.addEventListener('click', async (e) => {
 
   // Log today
   if (act === 'log') return openLog();
-  if (act === 'log-outfit') return openLog({ fromOutfit: true });
   if (t.dataset.logItem && logDraft) {
     toggleIn(logDraft.itemIds, t.dataset.logItem);
     t.setAttribute('aria-pressed', String(logDraft.itemIds.includes(t.dataset.logItem)));
@@ -1930,10 +2073,11 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.type && draft) {
     readItemFields();
     draft.type = t.dataset.type;
+    draft.typePicked = true;
     if (typeOf(draft.kind) !== draft.type) draft.kind = TYPES.find((x) => x.id === draft.type).kinds[0];
     return renderItemSheet();
   }
-  if (t.dataset.kind && draft) { readItemFields(); draft.kind = t.dataset.kind; return renderItemSheet(); }
+  if (t.dataset.kind && draft) { readItemFields(); draft.kind = t.dataset.kind; draft.typePicked = true; return renderItemSheet(); }
   if (t.dataset.pattern && draft) { readItemFields(); draft.pattern = t.dataset.pattern; draft.colour2 = null; return renderItemSheet(); }
   if (t.dataset.colour2 && draft) { readItemFields(); draft.colour2 = t.dataset.colour2; return renderItemSheet(); }
   if (act === 'find-pic' && draft) return openFind();
@@ -1952,34 +2096,64 @@ document.addEventListener('click', async (e) => {
   if (act === 'crop-reset') { cropState.view = null; cropState.crop = normaliseCrop(null); return layoutCrop(true); }
 
   // Today
-  if (t.dataset.mode && t.closest('#today-mode')) { todayMode = t.dataset.mode; return renderToday(); }
-  if ('pickMood' in t.dataset) {
-    state.settings.mood = t.dataset.pickMood || null;
+  if (act === 'wear' && outfit) return wearOutfit(outfit);
+  if (t.dataset.wearChoice && trio) {
+    const i = +t.dataset.wearChoice;
+    outfit = trio[i];
+    todayMode = 'one';
+    return wearOutfit(trio[i], { others: trio.filter((_, j) => j !== i) });
+  }
+  if (act === 'another' && outfit) {
+    M.learn(state, outfit.pieces, -0.25);
     save();
-    outfit = null;
-    deck = [];
+    outfit = anotherOutfit(outfit);
     return renderToday();
   }
-  if (t.dataset.shuffle) {
-    outfit = { ...reshuffle(state, ctx(), outfit, t.dataset.shuffle), arrange: outfit.arrange };
+  if (t.dataset.shuffle && outfit) {
+    const slot = t.dataset.shuffle;
+    const old = outfit.pieces[slot];
+    const next = reshuffle(state, ctx(), outfit, slot);
+    if (next.pieces[slot] === old) return toast(`Nothing else goes here by your rules`);
+    M.learn(state, outfit.pieces, -0.25, old);
+    save();
+    outfit = { ...next, arrange: outfit.arrange };
     return renderToday();
   }
-  if (t.dataset.lock) {
-    const s = t.dataset.lock;
-    if (locks[s]) delete locks[s];
-    else locks[s] = outfit.pieces[s];
-    return renderToday();
-  }
-  if (act === 'shuffle-all') { outfit = generate(state, ctx(), { locks }); return renderToday(); }
+  if (act === 'three') { todayMode = 'three'; trio = null; return renderToday(); }
+  if (act === 'three-new') { trio = null; return renderToday(); }
+  if (act === 'one') { todayMode = 'one'; return renderToday(); }
+  if (act === 'vibe') return openVibe();
+  if ('vibe' in t.dataset) { closeSheet($('#dlg-vibe')); return setVibe(t.dataset.vibe || null); }
+  if (act === 'vibe-clear') return setVibe(null);
+  if (act === 'anchor') return openPick({ mode: 'anchor' });
+  if (act === 'anchor-clear') { anchorId = null; outfit = null; trio = null; return renderToday(); }
+  if (act === 'change-today') { changing = true; menuOpen = false; outfit = null; trio = null; return renderToday(); }
+  if (act === 'keep-worn') { changing = false; return renderToday(); }
+  if (act === 'more') { menuOpen = !menuOpen; return renderToday(); }
   if (act === 'save-look') {
-    const o = M.saveOutfit(state, outfit.pieces, { mood: state.settings.mood, weather: weather?.bucket, arrange: outfit.arrange || null });
+    const e0 = todayWorn();
+    const pieces = e0 ? wornPieces(e0) : outfit?.pieces;
+    menuOpen = false;
+    renderToday();
+    if (!pieces || !Object.keys(pieces).length) return;
+    const o = M.saveOutfit(state, pieces, { mood: vibe(), weather: weather?.bucket, arrange: e0 ? null : outfit.arrange || null });
+    if (e0 && !e0.outfitId) e0.outfitId = o.id;
     save();
-    return toast(`Saved to your lookbook as “${o.name}” ♡`);
+    renderLooks();
+    return toast(`Saved to Looks as “${o.name}” ♡`);
   }
-  if (act === 'arrange') { arranging = true; return renderToday(); }
+  if (act === 'arrange') { arranging = true; menuOpen = false; return renderToday(); }
   if (act === 'arrange-done') { arranging = false; return renderToday(); }
   if (act === 'arrange-reset') { if (outfit) outfit.arrange = null; return renderToday(); }
-  if (act === 'share-outfit' && outfit) return shareCard({ pieces: outfit.pieces, arrange: outfit.arrange, title: 'Today\'s outfit', sub: [weatherLine(), MOOD_TAGS.find((m) => m.id === state.settings.mood)?.label].filter(Boolean).join(' · ') });
+  if (act === 'share-outfit') {
+    const e0 = todayWorn();
+    menuOpen = false;
+    renderToday();
+    const sub = [weatherLine(), vibeTag(vibe())?.label].filter(Boolean).join(' · ');
+    if (e0) return shareCard({ pieces: wornPieces(e0), arrange: state.outfits.find((o) => o.id === e0.outfitId)?.arrange, title: 'Today\'s outfit', sub: e0.note || sub, photoId: e0.photoId });
+    if (outfit) return shareCard({ pieces: outfit.pieces, arrange: outfit.arrange, title: 'Today\'s outfit', sub });
+    return;
+  }
   if (act === 'share-look') { const o = state.outfits.find((x) => x.id === $('#dlg-look').dataset.id); if (o) return shareCard({ pieces: o.pieces, arrange: o.arrange, title: o.name, sub: MOOD_TAGS.find((m) => m.id === o.mood)?.label || '' }); return; }
   if (act === 'share-day' && dayDraft) {
     const note = $('#day-note')?.value.trim() || '';
@@ -1987,10 +2161,80 @@ document.addEventListener('click', async (e) => {
     const pieces = piecesFor(dayDraft.itemIds, dayDraft.outfitId);
     return shareCard({ pieces, arrange: state.outfits.find((o) => o.id === dayDraft.outfitId)?.arrange, title: prettyDate(dayDraft.date), sub: note, photoId: dayDraft.photoId || e?.photoId || null });
   }
-  if (act === 'swipe-yes') return swipe(true);
-  if (act === 'swipe-no') return swipe(false);
-  if (act === 'swipe-save') return swipe(true, true);
-  if (act === 'swipe-undo') return undoSwipe();
+  // Pick a piece (Start from one piece, or Goes with / Never with on the item sheet)
+  if (t.dataset.pick && pickFor) {
+    const id = t.dataset.pick;
+    if (pickFor.mode === 'anchor') {
+      anchorId = anchorId === id ? null : id;
+      outfit = null;
+      trio = null;
+      pickFor = null;
+      closeSheet($('#dlg-pick'));
+      return renderToday();
+    }
+    if (!draft) return;
+    const list = pickFor.list;
+    const other = list === 'goes' ? 'never' : 'goes';
+    draft[list] = draft[list] || [];
+    draft[other] = (draft[other] || []).filter((x) => x !== id);
+    toggleIn(draft[list], id);
+    return renderPick();
+  }
+  if (act === 'pick-done') { pickFor = null; closeSheet($('#dlg-pick')); readItemFields(); return renderItemSheet(); }
+  if (act === 'pair-add' && draft) { readItemFields(); return openPick({ mode: 'pair', list: t.dataset.list }); }
+  if (t.dataset.unpair && draft) {
+    const [list, id] = t.dataset.unpair.split('|');
+    readItemFields();
+    draft[list] = (draft[list] || []).filter((x) => x !== id);
+    return renderItemSheet();
+  }
+
+  // Outfit rules (Settings) and pieces that may be filed wrong (Closet)
+  if (act === 'rules') return openRules();
+  if (act === 'rule-add') {
+    const a = $('#rule-a').value, b = $('#rule-b').value, v = $('#rule-v').value;
+    if (a === b) return toast('Pick two different things');
+    state.rules = addRule(state.rules, a, b, v, M.newId());
+    outfit = null;
+    trio = null;
+    save();
+    renderRules();
+    return render();
+  }
+  if (t.dataset.unrule) {
+    const before = state.rules;
+    state.rules = removeRule(state.rules, t.dataset.unrule);
+    outfit = null;
+    trio = null;
+    save();
+    renderRules();
+    return toast('Rule removed', () => { state.rules = before; save(); renderRules(); });
+  }
+  if (t.dataset.forget) {
+    const k = t.dataset.forget;
+    const was = state.ratings[k];
+    M.forgetPair(state, k);
+    save();
+    renderRules();
+    return toast('Forgotten', () => { state.ratings[k] = was; save(); renderRules(); });
+  }
+  if (act === 'filed') return openFiled();
+  if (t.dataset.refile) {
+    const [id, kind] = t.dataset.refile.split('|');
+    M.updateItem(state, id, { kind, type: typeOf(kind) });
+    outfit = null;
+    trio = null;
+    save();
+    renderFiled();
+    return render();
+  }
+  if (t.dataset.fileok) {
+    state.settings.filedOk = [...new Set([...(state.settings.filedOk || []), t.dataset.fileok])];
+    save();
+    renderFiled();
+    return render();
+  }
+
   if (act === 'place') return openPlace();
   if (act === 'locate') return useMyLocation();
   if (t.dataset.bucket) { setManual(t.dataset.bucket, undefined); closeSheet($('#dlg-place')); return renderToday(); }
@@ -2018,17 +2262,13 @@ document.addEventListener('click', async (e) => {
     renderLooks();
     return toast('Look deleted', () => { state = snapshot; save(); renderLooks(); });
   }
-  if (act === 'look-wear' || act === 'look-to-today') {
+  if (act === 'look-wear') {
     const o = state.outfits.find((x) => x.id === $('#dlg-look').dataset.id);
     closeSheet($('#dlg-look'));
-    outfit = { pieces: { ...o.pieces }, why: '', arrange: o.arrange ? JSON.parse(JSON.stringify(o.arrange)) : null };
-    locks = {};
-    todayMode = 'flat';
-    if (act === 'look-wear') {
-      openLog({ fromOutfit: true });
-      logDraft.outfitId = o.id;
-      return render();
-    }
+    if (!o) return;
+    outfit = { pieces: { ...o.pieces }, why: '', missing: [], arrange: o.arrange ? JSON.parse(JSON.stringify(o.arrange)) : null };
+    todayMode = 'one';
+    wearOutfit(outfit, { outfitId: o.id });
     return show('today');
   }
   if (t.dataset.month) {
@@ -2224,6 +2464,9 @@ renderDay = keepScroll(renderDay);
 renderLog = keepScroll(renderLog);
 refreshLogPhoto = keepScroll(refreshLogPhoto);
 renderWishSheet = keepScroll(renderWishSheet);
+renderPick = keepScroll(renderPick);
+renderRules = keepScroll(renderRules);
+renderFiled = keepScroll(renderFiled);
 
 // ---------- Start ----------
 async function start() {
@@ -2240,12 +2483,18 @@ async function start() {
     const [b, r] = params.get('weather').split(',');
     weather = manualWeather(b, r === 'rain');
   } else await loadWeather();
-  if (params.get('seed')) outfit = generate(state, ctx(Number(params.get('seed'))), {});
-  if (params.get('mode') === 'swipe') todayMode = 'swipe';
+  if (params.get('mode') === 'three') todayMode = 'three';
   if (params.get('looks') === 'diary') looksMode = 'diary';
-  show((location.hash || '#closet').slice(1), { instant: true });
+  show((location.hash || '#today').slice(1), { instant: true });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Hooks for the screenshot script (scripts/shots.mjs).
   window.__cb = { state: () => state, openItem, openAdd, openLook, openDay, openSettings, openPlace, show, openFind, openLog, openWish, addFromBlob, shareCard, storePhoto,
+    openVibe, openPick, openRules, openFiled, render,
+    wear: () => { ensureOutfit(); if (outfit) wearOutfit(outfit); },
+    setAnchor: (id) => { anchorId = id; outfit = null; trio = null; renderToday(); },
+    setMode: (m) => { todayMode = m; trio = null; renderToday(); },
+    setVibe: (id) => setVibe(id),
+    menu: (on = true) => { menuOpen = on; renderToday(); },
     setArrange: (arr) => { ensureOutfit(); outfit.arrange = arr; arranging = true; renderToday(); },
     icons: (kinds, colour) => kinds.map((k) => `<span style="display:inline-flex;flex-direction:column;align-items:center;width:86px;font-size:11px">${iconSVG(k, colour)}${esc(KIND_LABELS[k] || k)}</span>`).join('') };
   // Shared from another app (Android's share sheet; on iPhone, paste instead): the link becomes a wish.

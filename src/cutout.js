@@ -1,7 +1,7 @@
 // On-device background removal, without a model download: grow the background in from the edges of
 // the photo across pixels that look like it, then soften the edge. Works best for clothes laid on a
 // bed, floor or wall of one colour. Pure: RGBA bytes in, alpha mask out (the app runs it on a canvas).
-import { rgbToLab, labDistance } from './colour.js?v=202612220658';
+import { rgbToLab, labDistance } from './colour.js?v=202612230351';
 
 // A few background colours from the border (clothes on a bed have folds and shadows, so more than one).
 function borderSamples(lab, w, h) {

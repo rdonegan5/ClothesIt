@@ -154,7 +154,7 @@ main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
   position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(96px + var(--safe-b)); width: 54px; height: 54px; border-radius: 16px; border: 2px solid #d24c66;
   background: linear-gradient(#ec8499, #dc5a73); box-shadow: 0 4px 0 var(--edge-rose), 0 8px 16px rgba(180, 60, 80, 0.18); display: none; place-items: center; cursor: pointer; z-index: 5;
 }
-body[data-view='closet'] .fab { display: grid; }
+body[data-view='closet'][data-closet='clothes'] .fab { display: grid; }
 html.closet-empty .fab { display: none !important; }
 .fab svg { width: 26px; height: 26px; stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
 .fab:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge-rose); }
@@ -167,7 +167,7 @@ html.closet-empty .fab { display: none !important; }
 /* Tab bar: a solid little shelf, no glass */
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--safe-b)); width: min(420px, calc(100% - 24px)); z-index: 6;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; border-radius: 18px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; border-radius: 18px;
   background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--edge), 0 8px 16px rgba(120, 70, 60, 0.1);
 }
 .tabs button { border: 2px solid transparent; background: none; padding: 6px 0 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 750; color: var(--ink-soft); cursor: pointer; }
@@ -253,15 +253,86 @@ dialog::backdrop { background: rgba(80, 40, 45, 0.35); }
 .crop-zoom { display: flex; align-items: center; gap: 10px; margin: 6px 4px 0; font-size: 20px; color: var(--ink-soft); }
 .crop-zoom input { flex: 1; accent-color: var(--rose); height: 32px; }
 
-/* Today */
-.weather { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; cursor: pointer; margin-bottom: 12px; background: linear-gradient(150deg, #fffaf6 0%, #fdeee8 100%); }
-.w-emoji { font-size: 34px; }
-.w-text { flex: 1; line-height: 1.3; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.w-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-text b { font-size: 22px; color: var(--berry); }
-.w-text small, .weather small { color: var(--ink-soft); }
-.w-change { font-size: 13px; font-weight: 700; color: var(--rose); }
-.chips.mood { margin-bottom: 14px; }
+/* Today: the date and a small weather pill in the header; one big outfit; Another / Wear this;
+   three quiet ways to steer underneath (Change vibe, 3 choices, Start from one piece). */
+.top .h-date { font: 650 14px var(--font); color: var(--ink-soft); letter-spacing: 0; align-self: flex-end; margin: 0 0 4px 8px; white-space: nowrap; }
+.wx-pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; max-width: 52vw; padding: 0 13px 0 10px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); box-shadow: 0 3px 0 var(--edge); font-size: 14.5px; color: var(--ink); cursor: pointer; flex: none; white-space: nowrap; }
+.wx-pill:active { transform: translateY(3px); box-shadow: none; }
+.wx-pill .wx-e { font-size: 20px; line-height: 1; }
+.wx-pill b { color: var(--berry); font-weight: 800; }
+.wx-pill .wx-l { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wx-pill small { font-size: 11px; color: var(--ink-soft); }
+.wx-pill.none { color: var(--red); font-weight: 750; }
+
+.steer-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 10px; }
+.steer-chips .chip .pic.tiny, .chip.pair .pic.tiny { width: 22px; height: 22px; border-radius: 6px; margin: -3px 2px -3px -5px; background: #fff; }
+.changing { margin: -2px 0 12px; }
+.today-look { padding: 12px; }
+.more-btn { position: absolute; top: 16px; right: 16px; z-index: 30; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: rgba(255, 250, 245, 0.94); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 var(--edge); padding: 0; }
+.more-btn svg { width: 22px; height: 22px; fill: var(--ink-soft); }
+.more-btn:active { transform: translateY(2px); box-shadow: none; }
+.card-menu { position: absolute; top: 62px; right: 14px; z-index: 31; min-width: 220px; display: flex; flex-direction: column; padding: 6px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); animation: fade 0.15s ease; }
+.card-menu button { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 0; background: none; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer; }
+.card-menu button:active, .card-menu button:hover { background: var(--card-2); }
+.card-menu svg { width: 20px; height: 20px; fill: none; stroke: var(--berry); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.today-side > .why { font-size: 15px; margin: 12px 12px 0; }
+.missing-line { margin: 6px 12px 0; text-align: center; font-size: 13.5px; color: var(--red); font-weight: 650; }
+.today-actions { display: grid; grid-template-columns: 1fr 1.45fr; gap: 10px; margin: 16px 0 4px; }
+.btn.big { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; font-size: 16.5px; }
+.steer { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin: 8px -6px 0; }
+.steer-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 9px; border: 0; background: none; border-radius: 10px; font-size: 13.5px; font-weight: 750; color: var(--berry); cursor: pointer; white-space: nowrap; }
+.steer-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.steer-btn:active, .steer-btn:hover { background: var(--card-2); }
+.worn-badge { position: absolute; top: 18px; left: 18px; z-index: 30; padding: 5px 12px; border-radius: 999px; background: var(--card); border: 2px solid var(--pink); color: var(--berry); font-size: 13.5px; font-weight: 800; box-shadow: 0 2px 0 var(--edge-blush); }
+.worn-shot { display: flex; justify-content: center; margin: 14px 0 0; }
+.worn-shot .pic.shot { width: 46%; aspect-ratio: 3 / 4; border-radius: 14px; border: 2px solid var(--line); box-shadow: 0 4px 0 var(--edge); }
+.worn-shot.only { margin: 44px 0 8px; }
+.worn-shot.only .pic.shot { width: 70%; }
+/* Three choices: a sideways rail of cards on a phone (its own swipe, not the page's), a row on a PC. */
+.trio { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; }
+.trio::-webkit-scrollbar { display: none; }
+.trio-card { flex: 0 0 84%; scroll-snap-align: center; padding: 12px; display: flex; flex-direction: column; }
+.trio-card .why { flex: 1; font-size: 13.5px; }
+.trio-card .btn { margin-top: 10px; }
+.trio-n { position: absolute; top: 18px; left: 18px; z-index: 30; padding: 2px 9px; border-radius: 999px; background: rgba(255, 250, 245, 0.92); font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.trio-foot { margin: 2px 0 0; }
+/* Change vibe */
+.vibes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 calc(8px + var(--safe-b)); }
+.vibe { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--edge); font-size: 15px; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer; }
+.vibe span { font-size: 22px; line-height: 1; }
+.vibe:first-child { grid-column: 1 / -1; }
+.vibe[aria-pressed='true'] { background: var(--blush); border-color: var(--pink); color: var(--berry); box-shadow: 0 3px 0 var(--edge-blush); }
+.vibe:active { transform: translateY(3px); box-shadow: none; }
+/* Pick a piece (Start from one piece; Goes with / Never with) */
+.pick-h { margin: 16px 2px 8px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.pick.opposite { opacity: 0.4; }
+.chip.add { border-style: dashed; box-shadow: none; color: var(--berry); }
+.chip.pair span { font-size: 12px; opacity: 0.6; margin-left: 2px; }
+.pair-row { gap: 8px; }
+/* Outfit rules */
+.rule-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 8px 2px; }
+.rule-toggle input { flex: none; margin-top: 2px; }
+.rule-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+.rule-toggle small { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.rule-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+.rule-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; margin: 0 0 6px; border: 2px solid var(--line); border-radius: 12px; background: var(--card-2); font-size: 14.5px; }
+.rule-row > span:first-child { flex: 1; min-width: 0; }
+.rule-row.learned { padding: 6px 6px 6px 8px; }
+.rule-row .btn { margin: 0; }
+.pair-pics { display: flex; gap: 3px; flex: none !important; }
+.pair-pics .pic.tiny { background: #fff; border-radius: 7px; }
+.rr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.rr-text small { font-size: 12.5px; color: var(--ink-soft); }
+.rule-add { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.rule-add select { width: 100%; min-width: 0; padding: 9px 8px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--ink); }
+.rule-add .btn { grid-column: 1 / -1; justify-self: end; margin: 4px 0 0; }
+/* Pieces that may be filed wrong */
+.card.hint.filed { align-items: center; }
+.card.hint.filed > span { flex: 1; }
+.card.hint.filed .btn { margin: 0; flex: none; }
+.filed-row { display: flex; align-items: center; gap: 12px; padding: 10px; margin: 0 0 10px; }
+.filed-row .row { margin-top: 6px; gap: 6px; }
+.filed-row .btn { margin: 0; }
 
 .look { padding: 12px; }
 .board {
@@ -281,43 +352,8 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
 .piece .pic.photo img { border-radius: 2px; }
 .piece .pic.icon svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(150, 100, 80, 0.12)) drop-shadow(0 6px 6px rgba(110, 60, 50, 0.14)); }
 .piece .pic.cut img { padding: 0; filter: drop-shadow(0 3px 0 rgba(150, 100, 80, 0.12)) drop-shadow(0 8px 8px rgba(110, 60, 50, 0.2)); }
-.piece.locked .pic { outline: 2px dashed var(--rose); outline-offset: 2px; border-radius: 8px; }
-
-/* Per-piece controls under the board */
-.slot-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 10px -4px 0; padding: 2px 4px 6px; }
-.slot-strip::-webkit-scrollbar { display: none; }
-.slot-ctl { display: flex; align-items: center; gap: 4px; flex: none; padding: 4px 5px 4px 4px; border: 2px solid var(--line); border-radius: 12px; background: var(--card-2); }
-.slot-ctl.locked { border-color: var(--pink); background: var(--blush); }
-.slot-ctl small { font-size: 11.5px; font-weight: 750; color: var(--ink-soft); margin-right: 2px; }
-.slot-ctl .pic.tiny { width: 28px; height: 28px; border-radius: 7px; background: #fff; }
-.slot-ctl button { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--line); background: var(--card); box-shadow: 0 2px 0 var(--edge); font-size: 14px; cursor: pointer; display: grid; place-items: center; padding: 0; color: var(--berry); font-weight: 800; }
-.slot-ctl button svg { width: 14px; height: 14px; fill: none; stroke: var(--berry); stroke-width: 2.2; stroke-linecap: round; }
-.slot-ctl button:active { transform: translateY(2px); box-shadow: none; }
-.slot-ctl button[aria-pressed='true'] { background: var(--rose); border-color: #d24c66; box-shadow: 0 2px 0 var(--edge-rose); }
-.slot-ctl button[aria-pressed='true'] svg { stroke: #fff; }
 .board.small .piece .pic.photo { padding: 3px; }
 .why { margin: 10px 6px 2px; font-size: 14px; color: var(--ink-soft); font-style: italic; text-align: center; }
-.actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin: 14px 0 8px; }
-.actions .btn { padding: 11px 8px; }
-.actions.swipe-actions { display: flex; justify-content: center; }
-
-/* Swipe */
-.deck { position: relative; height: 0; padding-bottom: calc(115% + 70px); }
-/* The card owns its touches: no browser pan/zoom (the pager can't move under it); app.js scrolls the page by hand for vertical drags. */
-.swipe-card { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.25s; cursor: grab; will-change: transform; --like: 0; --nope: 0; }
-.swipe-card.dragging { cursor: grabbing; }
-.swipe-card img { pointer-events: none; -webkit-user-drag: none; }
-.swipe-foot .undo { font-weight: 700; }
-.swipe-card.under { transform: scale(0.95) translateY(10px); opacity: 0.7; }
-.stamp { position: absolute; top: 26px; padding: 4px 12px; border: 3px solid; border-radius: 10px; font-weight: 900; font-size: 24px; letter-spacing: 2px; background: rgba(255, 255, 255, 0.7); }
-.stamp.like { left: 22px; color: var(--rose); transform: rotate(-12deg); opacity: var(--like); }
-.stamp.nope { right: 22px; color: #9a8b8b; transform: rotate(12deg); opacity: var(--nope); }
-.swipe-actions { gap: 22px; align-items: center; }
-.round { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); box-shadow: 0 5px 0 var(--edge); font-size: 24px; cursor: pointer; }
-.round:active { transform: translateY(5px); box-shadow: none; }
-.round.save { width: 48px; height: 48px; font-size: 20px; color: var(--rose); }
-.round.nope { color: #9a8b8b; }
-.round.like { background: linear-gradient(#ec8499, #dc5a73); color: #fff; border-color: #d24c66; box-shadow: 0 5px 0 var(--edge-rose); }
 
 /* Looks */
 .looks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -395,24 +431,6 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
 .find-pic img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f6ece2; }
 .find-pic small { font-size: 11px; color: #8a7266; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Header "Today" button (log today's outfit) */
-.log-btn { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 13px 0 10px; border: 2px solid var(--line); border-radius: var(--rs); background: var(--card); box-shadow: 0 3px 0 var(--edge); font-weight: 750; font-size: 14.5px; color: var(--berry); cursor: pointer; flex: none; }
-.log-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.log-btn .i-done { display: none; }
-.log-btn.done { background: var(--blush); border-color: var(--pink); box-shadow: 0 3px 0 var(--edge-blush); }
-.log-btn.done .i-cam { display: none; }
-.log-btn.done .i-done { display: block; }
-.log-btn:active { transform: translateY(3px); box-shadow: none; }
-
-/* Reminder card */
-.card.remind { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; margin: 0 0 12px; background: linear-gradient(160deg, #fff7f2, #fdecef); border-color: #f3cdd5; }
-.remind .r-ic { width: 40px; height: 40px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex: none; border: 2px solid #f3cdd5; }
-.remind .r-ic svg { width: 22px; height: 22px; fill: none; stroke: var(--red); stroke-width: 1.8; stroke-linejoin: round; }
-.remind .r-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.remind .r-text small { color: var(--ink-soft); font-size: 12.5px; }
-.remind .btn { margin: 0; }
-.seg-row { display: flex; justify-content: center; margin: 2px 0 12px; }
-
 /* Live camera (the + sheet and the Today log) */
 .cam { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 50dvh; margin: 4px auto 14px; border-radius: 16px; overflow: hidden; background: #3a2a2e; border: 2px solid var(--line); box-shadow: 0 4px 0 var(--edge); }
 .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -467,7 +485,7 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
   .view { flex: 0 0 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; padding-bottom: calc(120px + var(--safe-b)); animation: none; -webkit-overflow-scrolling: touch; }
   .view > * { max-width: 608px; margin-left: auto; margin-right: auto; }
   /* Sideways lists keep their own swipe instead of turning the page. */
-  .chips.scroll, .slot-strip { overscroll-behavior-x: contain; }
+  .chips.scroll, .trio { overscroll-behavior-x: contain; }
 
   /* Sheets: full height under the status bar, sized to what's visible (Safari's toolbar, the keyboard). */
   dialog.sheet, dialog.sheet.tall {
@@ -480,16 +498,14 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
   #dlg-add .cam { flex: 1; aspect-ratio: auto; max-height: none; min-height: 220px; width: 100%; margin-bottom: 12px; }
 }
 
-/* Wide screens (PC): sidebar on the left, closet in the middle, Today docked on the right */
+/* Wide screens (PC): the sidebar on the left, and one screen at a time beside it (Today is its own page) */
 @media (min-width: 1080px) {
   .phone-only { display: none !important; }
   body { padding: 0 0 0 232px; }
-  main { max-width: none; margin: 0 432px 0 0; }
+  main { max-width: none; margin: 0; }
   .view { padding: 14px 30px 40px; }
   .corner.tl { left: 222px; }
-  .corner.tr { display: none; }
   .top { padding-top: 22px; }
-  .top .log-btn, #view-closet .top .icon-btn { display: none; }
 
   .tabs { left: 0; top: 0; bottom: 0; transform: none; width: 232px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 22px 14px; border-radius: 0; border-width: 0 2px 0 0; box-shadow: none; background: var(--card); }
   .tabs .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; font: italic 700 22px var(--serif); color: var(--berry); }
@@ -499,13 +515,24 @@ button.piece:active { transform: rotate(var(--r)) scale(0.96); }
   .tabs .side-settings:hover, .tabs button[data-view]:hover { background: var(--card-2); }
   .tabs .side-settings svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 
-  #view-today { position: fixed; top: 0; right: 0; bottom: 0; width: 432px; overflow-y: auto; padding: 14px 20px 30px; z-index: 2; background: linear-gradient(#fbf4ee, #f6ebe2); border-left: 2px solid var(--line); animation: none; }
-  #view-today .top h1 { font-size: 27px; }
+  /* Today on a PC: the outfit on the left, why / Wear this / the steering on the right. */
+  #view-today .top, #today-body { max-width: 940px; margin-left: auto; margin-right: auto; }
+  #today-body { display: grid; grid-template-columns: minmax(0, 540px) minmax(280px, 360px); column-gap: 34px; justify-content: center; align-items: start; }
+  #today-body > * { grid-column: 1 / -1; }
+  #today-body > .today-look { grid-column: 1; }
+  #today-body > .today-side { grid-column: 2; padding-top: 6px; }
+  .today-side > .why, .today-side > .missing-line { text-align: left; margin-left: 2px; margin-right: 0; }
+  .today-side > .why { font-size: 17px; margin-top: 4px; }
+  .today-side > .steer { flex-direction: column; align-items: flex-start; margin: 14px 0 0 -9px; }
+  .today-side > .worn-shot { justify-content: flex-start; margin-top: 0; }
+  .today-side > .worn-shot .pic.shot { width: 62%; }
+  .today-side .today-actions { margin-top: 18px; }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 4px 0 10px; }
+  .trio-card { flex: none; }
 
   .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 14px; }
-  .fab { right: 462px; bottom: 30px; }
+  .fab { right: 34px; bottom: 30px; }
   .looks { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-  #looks-mode { display: none; }
   .diary-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr); gap: 26px; align-items: start; }
   .diary-wrap .lately .section { margin-top: 2px; }
   .wish-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
@@ -653,7 +680,7 @@ html[data-btn='stitch'] .slot-ctl button { box-shadow: none; border-width: 1px; 
 .side-filter { display: none; }
 @media (min-width: 1080px) {
   .filter-btn { display: none; }
-  body[data-view='closet'] .side-filter { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 12px -8px 0; padding: 12px 8px 8px; border-top: 2px dashed var(--line); }
+  body[data-view='closet'][data-closet='clothes'] .side-filter { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 12px -8px 0; padding: 12px 8px 8px; border-top: 2px dashed var(--line); }
   .side-filter .f-head { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 12px; }
   .side-filter .f-head b { font: italic 700 19px var(--serif); color: var(--berry); }
   .side-filter .f-head .link { margin-left: auto; }
@@ -663,14 +690,10 @@ html[data-btn='stitch'] .slot-ctl button { box-shadow: none; border-width: 1px; 
   .side-filter .f-group { margin-bottom: 14px; }
 }
 
-/* PC: the docked Today panel gets its own vine down its left edge and a corner spray, like the sidebar,
-   and its sideways rows wrap instead of running off the right side. */
+/* PC: a smaller corner spray top right, clear of the headers. */
 @media (min-width: 1080px) {
-  body::after { content: ''; position: fixed; top: 0; bottom: 0; right: 402px; width: 60px; background: var(--vine) repeat-y center 120px / 60px 240px; transform: scaleX(-1); pointer-events: none; opacity: 0.9; z-index: 3; }
-  .corner.tr { display: block; right: -6px; top: -8px; width: 104px; height: 104px; z-index: 3; }
-  #view-today .chips.scroll, #view-today .slot-strip { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-  #view-today .chips.scroll .chip { padding: 5px 10px; font-size: 13.5px; }
-  #view-today .top { padding-right: 70px; }
+  .corner.tr { right: -6px; top: -8px; width: 104px; height: 104px; }
+  .view .top { padding-right: 70px; }
 }
 /* A shop picture over the drawing (the drawing shows if the picture never loads). */
 .pic-stack { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
@@ -721,7 +744,6 @@ html[data-theme='wardrobe'] .card.hint, html[data-theme='wardrobe'] .card.remind
 html[data-theme='wardrobe'] .search, html[data-theme='wardrobe'] .field input, html[data-theme='wardrobe'] .field textarea, html[data-theme='wardrobe'] .add-row input, html[data-theme='wardrobe'] .list-btn, html[data-theme='wardrobe'] .remind .r-ic, html[data-theme='wardrobe'] .share-ic, html[data-theme='wardrobe'] .find-msg, html[data-theme='wardrobe'] .tag-input { background: #1a120d; border-color: var(--line); color: var(--ink); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3); }
 html[data-theme='wardrobe'] .sheet-head { background: linear-gradient(#35271d, var(--card)); }
 html[data-theme='wardrobe'] .choice { background: linear-gradient(170deg, #3a2a1f, #2d2119); }
-html[data-theme='wardrobe'] #view-today { background: linear-gradient(#271c15, #1f1611); }
 html[data-theme='wardrobe'] .toast { background: #e8dcc8; color: #1f1611; }
 html[data-theme='wardrobe'] .badge { background: rgba(31, 22, 17, 0.88); color: var(--ink); }
 html[data-theme='wardrobe'] .credit, html[data-theme='wardrobe'] .find-pic small, html[data-theme='wardrobe'] .swatches.second small { color: var(--ink-soft); }
@@ -756,12 +778,31 @@ html[data-theme='wardrobe'] .tabs button[aria-current='page'] { background: #4a3
 html[data-theme='wardrobe'] .tabs .side-settings:hover, html[data-theme='wardrobe'] .tabs button[data-view]:hover { background: #35271d; }
 html[data-theme='wardrobe'] .toggle input { background: #4a382a; }
 html[data-theme='wardrobe'] .toggle input:checked { background: var(--rose); }
-/* The sidebar rail and the Today rail are straight brass, not wavy. */
+/* The sidebar rail is straight brass, not wavy. */
 @media (min-width: 1080px) {
   html[data-theme='wardrobe'] .tabs::after { background: var(--vine) repeat-y center 0 / 60px 240px; opacity: 0.8; }
-  html[data-theme='wardrobe'] body::after { background: var(--vine) repeat-y center 0 / 60px 240px; transform: none; opacity: 0.8; }
   html[data-theme='wardrobe'] .tabs::before { display: none; }
 }
+/* Today, the pair picker and the rules in Wardrobe: walnut surfaces, oak behind the clothes, brass on what's chosen. */
+html[data-theme='wardrobe'] .wx-pill, html[data-theme='wardrobe'] .vibe { background: #2d2119; border-color: #5a4533; color: var(--ink); box-shadow: 0 2px 0 var(--edge); }
+html[data-theme='wardrobe'] .wx-pill b { color: #f1d9a8; }
+html[data-theme='wardrobe'] .vibe[aria-pressed='true'] { background: #4a3524; border-color: var(--rose); color: #f1d9a8; }
+html[data-theme='wardrobe'] .more-btn { background: rgba(45, 33, 25, 0.94); border-color: #5a4533; }
+html[data-theme='wardrobe'] .more-btn svg { fill: var(--ink); }
+html[data-theme='wardrobe'] .card-menu { background: #2d2119; border-color: #5a4533; box-shadow: 0 4px 0 var(--edge), 0 14px 26px rgba(0, 0, 0, 0.45); }
+html[data-theme='wardrobe'] .card-menu button:active, html[data-theme='wardrobe'] .card-menu button:hover, html[data-theme='wardrobe'] .steer-btn:active, html[data-theme='wardrobe'] .steer-btn:hover { background: #35271d; }
+html[data-theme='wardrobe'] .card-menu svg { stroke: var(--rose); }
+html[data-theme='wardrobe'] .steer-btn { color: var(--red); }
+html[data-theme='wardrobe'] .worn-badge { background: #2d2119; border-color: var(--rose); color: #f1d9a8; box-shadow: 0 2px 0 var(--edge); }
+html[data-theme='wardrobe'] .trio-n { background: rgba(31, 22, 17, 0.82); color: var(--ink); }
+html[data-theme='wardrobe'] .missing-line { color: #e7a06f; }
+html[data-theme='wardrobe'] .steer-chips .chip .pic.tiny, html[data-theme='wardrobe'] .chip.pair .pic.tiny, html[data-theme='wardrobe'] .pair-pics .pic.tiny, html[data-theme='wardrobe'] .pick .pic { background: var(--oak); }
+html[data-theme='wardrobe'] .pick { background: #2d2119; border-color: #5a4533; }
+html[data-theme='wardrobe'] .pick small { color: var(--ink-soft); }
+html[data-theme='wardrobe'] .pick[aria-pressed='true'] { background: #4a3524; border-color: var(--rose); box-shadow: 0 2px 0 var(--edge); }
+html[data-theme='wardrobe'] .chip.add { color: var(--red); }
+html[data-theme='wardrobe'] .rule-row { background: #1a120d; border-color: var(--line); }
+html[data-theme='wardrobe'] .rule-add select { background: #1a120d; border-color: var(--line); color: var(--ink); }
 
 /* An add button with nothing to add yet: muted, flat, not pressable. */
 .btn:disabled, .btn[disabled], html[data-btn] .btn.primary:disabled { opacity: 0.4; box-shadow: none !important; cursor: default; filter: saturate(0.4); transform: none; }
