@@ -33,25 +33,26 @@ export function defaultKind(type) {
 }
 
 // Weather / season chips. An item with none of them counts as "any weather".
+// glyph: its little drawing (src/glyphs.js), never an emoji.
 export const WEATHER_TAGS = [
-  { id: 'summer', label: 'Summer', emoji: '☀️' },
-  { id: 'spring', label: 'Spring', emoji: '🌷' },
-  { id: 'autumn', label: 'Autumn', emoji: '🍂' },
-  { id: 'winter', label: 'Winter', emoji: '❄️' },
-  { id: 'rainy', label: 'Rainy', emoji: '☔' },
+  { id: 'summer', label: 'Summer', glyph: 'sun' },
+  { id: 'spring', label: 'Spring', glyph: 'tulip' },
+  { id: 'autumn', label: 'Autumn', glyph: 'leaf' },
+  { id: 'winter', label: 'Winter', glyph: 'snowflake' },
+  { id: 'rainy', label: 'Rainy', glyph: 'umbrella' },
 ];
 
 // Mood / style / occasion chips (also the picker on the Today screen).
 export const MOOD_TAGS = [
-  { id: 'casual', label: 'Casual', emoji: '🌼' },
-  { id: 'cozy', label: 'Cozy', emoji: '🧸' },
-  { id: 'cute', label: 'Cute', emoji: '🎀' },
-  { id: 'chic', label: 'Chic', emoji: '🥂' },
-  { id: 'sporty', label: 'Sporty', emoji: '👟' },
-  { id: 'work', label: 'Work', emoji: '💼' },
-  { id: 'date', label: 'Date night', emoji: '💌' },
-  { id: 'party', label: 'Party', emoji: '✨' },
-  { id: 'lounge', label: 'Lounge', emoji: '☁️' },
+  { id: 'casual', label: 'Casual', glyph: 'daisy' },
+  { id: 'cozy', label: 'Cozy', glyph: 'mug' },
+  { id: 'cute', label: 'Cute', glyph: 'bow' },
+  { id: 'chic', label: 'Chic', glyph: 'pearls' },
+  { id: 'sporty', label: 'Sporty', glyph: 'sneaker' },
+  { id: 'work', label: 'Work', glyph: 'briefcase' },
+  { id: 'date', label: 'Date night', glyph: 'letter' },
+  { id: 'party', label: 'Party', glyph: 'balloon' },
+  { id: 'lounge', label: 'Lounge', glyph: 'cloud' },
 ];
 
 // Words in a typed name → kind. The garment is the last of them ("dress pants" are trousers, "denim jacket"

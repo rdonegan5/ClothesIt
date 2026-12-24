@@ -5,7 +5,7 @@
 //   2. your rules by kind, type or tag (state.rules: "Sweatpants never with Blazer"),
 //   3. the built-in rules (dressy and lounge pieces stay apart), which you can switch off,
 // and after those the generator's scoring: learned pairs (state.ratings), weather, vibe, colour.
-import { KIND_LABELS, TYPES, MOOD_TAGS, typeOf, guessKind } from './catalog.js?v=202612230351';
+import { KIND_LABELS, TYPES, MOOD_TAGS, typeOf, guessKind } from './catalog.js?v=202612241320';
 
 // ---------- Formality ----------
 // How dressed-up a kind can be, as a range: 0 lounge/sport · 1 casual · 2 smart · 3 dressy.

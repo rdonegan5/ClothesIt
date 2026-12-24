@@ -1,7 +1,7 @@
 // A sample closet, shown with ?demo (for screenshots and for trying the app). It is never saved.
-import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612230351';
-import { guessPattern } from './catalog.js?v=202612230351';
-import { paletteById } from './colour.js?v=202612230351';
+import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612241320';
+import { guessPattern } from './catalog.js?v=202612241320';
+import { paletteById } from './colour.js?v=202612241320';
 
 const c = (id) => paletteById(id).hex;
 

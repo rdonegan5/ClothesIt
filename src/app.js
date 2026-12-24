@@ -1,25 +1,26 @@
 // ClothesIt: the screens. State lives in IndexedDB (db.js); the logic is in the pure modules.
-import * as db from './db.js?v=202612230351';
-import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612230351';
-import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612230351';
-import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612230351';
-import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612230351';
-import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612230351';
-import * as M from './model.js?v=202612230351';
-import { generate, reshuffle, choices, makeContext, missingLine, canPair, slotOf } from './outfit.js?v=202612230351';
-import { misfiled, setPair, BUILTINS, addRule, removeRule, selectorOptions, selectorLabel, learnedPairs } from './rules.js?v=202612230351';
-import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, showTemp } from './weather.js?v=202612230351';
-import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612230351';
-import { findGaps } from './gaps.js?v=202612230351';
-import { monthGrid, MONTHS, prettyDate } from './calendar.js?v=202612230351';
-import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612230351';
-import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612230351';
-import * as F from './filter.js?v=202612230351';
-import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612230351';
-import { drawCard, cardFileName } from './share.js?v=202612230351';
-import { demoState } from './demo.js?v=202612230351';
-import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612230351';
-import { extractURL, siteName, imageProxyURL, boughtNote, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612230351';
+import * as db from './db.js?v=202612241320';
+import { TYPES, KIND_LABELS, WEATHER_TAGS, MOOD_TAGS, typeOf, guessKind, guessPattern, suggestedWeather, suggestedMoods, moodsOf, weatherOf } from './catalog.js?v=202612241320';
+import { PALETTE, nearestColour, guessColour, guessColours, paletteById } from './colour.js?v=202612241320';
+import { iconSVG, PATTERNS, defaultColour2 } from './icons.js?v=202612241320';
+import { clothingQuery, rankClothing, searchURL, parseResults, creditFor, searchesLeft, countSearch, DAILY_LIMIT } from './openverse.js?v=202612241320';
+import { cornerSVG, sprigSVG, flowerSVG, vineSVG, garlandSVG, lineSprigSVG, wallpaperSVG, railSVG, hangerRailSVG, toDataURL } from './deco.js?v=202612241320';
+import * as M from './model.js?v=202612241320';
+import { generate, reshuffle, choices, makeContext, missingLine, canPair, slotOf } from './outfit.js?v=202612241320';
+import { misfiled, setPair, BUILTINS, addRule, removeRule, selectorOptions, selectorLabel, learnedPairs } from './rules.js?v=202612241320';
+import { forecastURL, geocodeURL, parsePlaces, readForecast, manualWeather, BUCKETS, BUCKET_GLYPHS, showTemp } from './weather.js?v=202612241320';
+import { glyph } from './glyphs.js?v=202612241320';
+import { layoutOutfit, applyArrange, dragBox, cleanArrange } from './layout.js?v=202612241320';
+import { findGaps } from './gaps.js?v=202612241320';
+import { monthGrid, MONTHS, prettyDate, wornLine } from './calendar.js?v=202612241320';
+import { normaliseCrop, isFull, fitView, cropFromView, panView, zoomAt, zoomLevel, setZoomLevel, minScale, resizeFrame } from './crop.js?v=202612241320';
+import { importPhoto, renderPhoto, loadImage, blobToDataURL, dataURLToBlob } from './photo.js?v=202612241320';
+import * as F from './filter.js?v=202612241320';
+import { SCROLLERS, keyAll, takeScroll, putScroll } from './scroll.js?v=202612241320';
+import { drawCard, cardFileName } from './share.js?v=202612241320';
+import { demoState } from './demo.js?v=202612241320';
+import { openCam, closeCam, closeAllCams, camFacing, snap } from './camera.js?v=202612241320';
+import { extractURL, siteName, imageProxyURL, boughtNote, isAmazon, amazonASIN, amazonImage, amazonPreview, amazonName, cleanShareText, previewURL, parsePreview, applyPreview, priceOf, formatPrice, dueForCheck, requestsLeft, countRequest, DAILY_LIMIT as LINK_LIMIT } from './links.js?v=202612241320';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -251,24 +252,33 @@ function render(view = document.body.dataset.view) {
   renderFilterSide();
 }
 
-// ---------- Icons ----------
-const CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
-const FLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 7 0 0 1 12.2-2.8L19 8M19 4v4h-4M19 15a7 7 0 0 1-12.2 2.8L5 16M5 20v-4h4"/></svg>';
-const LIB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
-const PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18 5 19ZM13.8 7l3.2 3.2"/></svg>';
-const OUT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5h6v6M19.5 4.5 11 13M10 6H6.5A2 2 0 0 0 4.5 8v9.5a2 2 0 0 0 2 2H16a2 2 0 0 0 2-2V14"/></svg>';
-const LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
-const CLIP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 14.5h4"/></svg>';
+// ---------- Icons: the hand-drawn glyphs (glyphs.js), never emoji or text glyphs ----------
+// Colour tone (own pastel hue) on paper buttons, chips and tags; ink tone (follows the text colour) on
+// the main button, the close buttons and the camera controls.
+const G = (name, size = 20) => glyph(name, { size });
+const INK = (name, size = 20) => glyph(name, { tone: 'ink', size });
+const CAM_SVG = INK('camera');
+const FLIP_SVG = INK('flip', 22);
+const LIB_SVG = G('photo');
+const PEN_SVG = G('pen');
+const OUT_SVG = G('bag');
+const LINK_SVG = G('link');
+const CLIP_SVG = G('paste');
+const X_SVG = INK('x', 16);
+const RM = `<span class="rm" aria-hidden="true">${INK('x', 13)}</span>`; // the remove mark on a chip
+// Every page: the tab shelf, Settings and the + button carry their drawings too (a plain ink one, and
+// the colour one on the current tab).
+for (const el of $$('[data-g]')) el.outerHTML = el.dataset.tone === 'both' ? `${INK(el.dataset.g, 25)}${glyph(el.dataset.g, { size: 25, cls: 'on' })}` : glyph(el.dataset.g, { tone: el.dataset.tone || 'ink', size: Number(el.dataset.size) || 24 });
 
 // ---------- Closet (your clothes, or the Wishlist) ----------
 function installHint() {
   if (DEMO || standalone() || state.settings.installHintDismissed || !isIOS) return '';
   return `<div class="card hint stitch">
-    <div>Share <span class="share-ic" aria-label="Share">⬆︎</span> → <b>Add to Home Screen</b>, so Safari keeps your closet.</div>
-    <button type="button" class="x" data-act="hide-hint" aria-label="Hide">✕</button></div>`;
+    <div>Share <span class="share-ic" aria-label="Share">${INK('share', 15)}</span>, then <b>Add to Home Screen</b>, so Safari keeps your closet.</div>
+    <button type="button" class="x" data-act="hide-hint" aria-label="Hide">${X_SVG}</button></div>`;
 }
 
-const FILTER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
+const FILTER_SVG = G('filter');
 let filters = F.emptyFilters(); // kept while you switch tabs
 let pickingGoes = false; // "Pick a piece": the next tap in the closet chooses the "goes with" piece
 let editingCombos = false;
@@ -277,13 +287,12 @@ const setCombos = (list) => { state.settings.savedFilters = list; save(); };
 const itemName = (id) => M.findItem(state, id)?.name || 'a piece';
 const chipLabels = { typeLabel: (v) => TYPES.find((t) => t.id === v)?.label || v, moodLabel: (v) => MOOD_TAGS.find((m) => m.id === v)?.label || v, weatherLabel: (v) => WEATHER_TAGS.find((w) => w.id === v)?.label || v, itemName };
 
-// Pieces whose name says another type than they're filed as (a photo starts as a T-shirt): one card, one sheet.
-function filedCard() {
-  const n = misfiled(state).length;
-  if (!n) return '';
-  return `<div class="card hint filed"><span><b>${n} piece${n === 1 ? '' : 's'} may be filed wrong</b><br><small>${n === 1 ? 'Its name says' : 'Their names say'} another type, so outfits can come out odd.</small></span>
-    <button type="button" class="btn small" data-act="filed">Check</button></div>`;
-}
+// Pieces whose name says another type than they're filed as (a photo starts as a T-shirt): a small
+// "Filed right?" flag on that piece's own tile (no banner over the closet); the flag opens one sheet.
+const misfiledIds = () => new Set(misfiled(state).map((m) => m.item.id));
+
+// The one notice the closet may show above the clothes: a dashed note.
+const sampleNote = () => (DEMO ? `<p class="note-line">${G('blossom', 18)}<span>This is a sample closet, just for trying. <a href="./">Start yours</a></span></p>` : '');
 
 function renderCloset() {
   for (const b of $$('#closet-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === closetMode));
@@ -297,7 +306,7 @@ function renderCloset() {
   if (closetMode === 'wish') return renderWish();
   const body = $('#closet-body');
   if (!items.length) {
-    body.innerHTML = `${installHint()}<div class="empty first"><button type="button" class="big-add" data-act="add" aria-label="Add your first piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    body.innerHTML = `${installHint()}<div class="empty first"><button type="button" class="big-add" data-act="add" aria-label="Add your first piece">${INK('plus', 46)}</button>
       <p>Add your first piece.</p><a class="link-quiet" href="?demo">or see a sample closet</a>${vineBreak()}</div>`;
     return;
   }
@@ -307,16 +316,16 @@ function renderCloset() {
   const list = combos();
   const on = F.comboMatching(list, filters);
   const active = F.activeChips(filters, chipLabels);
-  body.innerHTML = `${installHint()}${filedCard()}
-    ${DEMO ? '<div class="card hint demo">Sample closet, not saved · <a href="./">Start yours</a></div>' : ''}
-    <div class="find-row"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="closet-q" type="search" placeholder="Name, colour, tag…" value="${esc(filters.q)}" autocomplete="off" enterkeyhint="search" /></label>
+  const card = closetCardInfo();
+  body.innerHTML = `${installHint()}${sampleNote()}
+    <div class="find-row"><label class="search">${G('find', 18)}<input id="closet-q" type="search" placeholder="Name, colour, tag…" value="${esc(filters.q)}" autocomplete="off" enterkeyhint="search" /></label>
       <button type="button" class="btn filter-btn" data-act="filter" aria-label="Filter${n ? `, ${n} on` : ''}">${FILTER_SVG}<span>Filter</span>${n ? `<b class="count">${n}</b>` : ''}</button></div>
-    ${list.length ? `<div class="chips scroll combos" role="group" aria-label="Saved filters">${list.map((c) => `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">★ ${esc(c.name)}</button>`).join('')}</div>` : ''}
-    ${active.length ? `<div class="active-row">${active.map((c) => `<button type="button" class="chip on" data-unfilter="${c.group}|${esc(c.value)}" aria-label="Remove ${esc(c.label)}">${c.group === 'colour' ? `<i class="dot" style="background:${paletteById(c.value)?.hex}"></i>` : ''}${esc(c.label)}<span aria-hidden="true">✕</span></button>`).join('')}<button type="button" class="link" data-act="filter-clear">Clear all</button></div>` : ''}
+    ${list.length ? `<div class="chips scroll combos" role="group" aria-label="Saved filters">${list.map((c) => `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">${G('pin', 16)}${esc(c.name)}</button>`).join('')}</div>` : ''}
+    ${active.length ? `<div class="active-row">${active.map((c) => `<button type="button" class="chip on" data-unfilter="${c.group}|${esc(c.value)}" aria-label="Remove ${esc(c.label)}">${c.group === 'colour' ? `<i class="dot" style="background:${paletteById(c.value)?.hex}"></i>` : ''}${esc(c.label)}${RM}</button>`).join('')}<button type="button" class="link" data-act="filter-clear">Clear all</button></div>` : ''}
     ${pickingGoes ? '<div class="card hint pick-hint">Tap a piece to see what goes with it. <button type="button" class="link" data-act="goes-cancel">Cancel</button></div>' : ''}
     ${!F.isEmpty(filters) ? `<p class="muted small result-count">${res.items.length} piece${res.items.length === 1 ? '' : 's'}${res.base ? ', best match first' : ''}</p>` : ''}
     ${res.items.length || res.base
-      ? `<div class="grid">${res.base ? itemCard(res.base, 'is-base') : ''}${res.items.map((i) => itemCard(i)).join('')}</div>${res.items.length ? '' : empty('Nothing goes with it yet.', '<button type="button" class="btn small" data-act="filter-clear">Clear filters</button>')}`
+      ? `<div class="grid">${res.base ? itemCard(res.base, 'is-base', card) : ''}${res.items.map((i) => itemCard(i, '', card)).join('')}</div>${res.items.length ? '' : empty('Nothing goes with it yet.', '<button type="button" class="btn small" data-act="filter-clear">Clear filters</button>')}`
       : empty('Nothing matches.', '<button type="button" class="btn small" data-act="filter-clear">Clear filters</button>')}
     <span class="garland end-garland" aria-hidden="true"></span>`;
   hydrate(body);
@@ -337,18 +346,18 @@ function filterPanel() {
   const on = F.comboMatching(list, f);
   const saved = `<div class="f-group"><h3>Saved${list.length ? ` <button type="button" class="link small" data-act="combos-edit">${editingCombos ? 'Done' : 'Edit'}</button>` : ''}</h3>
     <div class="chips wrap">${list.map((c) => editingCombos
-      ? `<span class="combo-edit"><button type="button" class="chip" data-act="combo-rename" data-id="${c.id}" aria-label="Rename ${esc(c.name)}">✎ ${esc(c.name)}</button><button type="button" class="x small" data-act="combo-delete" data-id="${c.id}" aria-label="Delete ${esc(c.name)}">✕</button></span>`
-      : `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">★ ${esc(c.name)}</button>`).join('')}
-    ${F.activeCount(f) && !on ? '<button type="button" class="chip add" data-act="combo-save">＋ Save these</button>' : ''}${!list.length && !F.activeCount(f) ? '<p class="muted small">Pick some filters, then save them here.</p>' : ''}</div></div>`;
+      ? `<span class="combo-edit"><button type="button" class="chip" data-act="combo-rename" data-id="${c.id}" aria-label="Rename ${esc(c.name)}">${G('pen', 16)}${esc(c.name)}</button><button type="button" class="x small" data-act="combo-delete" data-id="${c.id}" aria-label="Delete ${esc(c.name)}">${X_SVG}</button></span>`
+      : `<button type="button" class="chip combo" data-combo="${c.id}" aria-pressed="${on === c.id}">${G('pin', 16)}${esc(c.name)}</button>`).join('')}
+    ${F.activeCount(f) && !on ? `<button type="button" class="chip add" data-act="combo-save">${INK('plus', 14)}Save these</button>` : ''}${!list.length && !F.activeCount(f) ? '<p class="muted small">Pick some filters, then save them here.</p>' : ''}</div></div>`;
   const goes = f.goes
-    ? `<button type="button" class="chip" data-f="goes|${f.goes}" aria-pressed="true">${esc(itemName(f.goes))}<span aria-hidden="true"> ✕</span></button>`
+    ? `<button type="button" class="chip" data-f="goes|${f.goes}" aria-pressed="true">${esc(itemName(f.goes))}${RM}</button>`
     : '<button type="button" class="chip add" data-act="goes-pick">Pick a piece…</button>';
   return `${saved}
     ${group('Type', types.map((t) => chip('type', t.id, t.label)).join(''))}
     <div class="f-group"><h3>Colour</h3><div class="swatches f-sw">${F.closetColours(state.items).map((c) => `<button type="button" class="sw" data-f="colour|${c.id}" style="--c:${c.hex}" aria-pressed="${f.colour.includes(c.id)}" title="${esc(c.name)}" aria-label="${esc(c.name)}"><i></i><small>${esc(c.name)}</small></button>`).join('')}</div></div>
-    ${group('Season & weather', WEATHER_TAGS.map((w) => chip('weather', w.id, w.label, `${w.emoji} `)).join(''))}
-    ${group('Mood & occasion', MOOD_TAGS.map((m) => chip('mood', m.id, m.label, `${m.emoji} `)).join(''))}
-    ${group('Status', F.STATUS.map((s) => chip('status', s.id, s.label, s.id === 'fav' ? '♥ ' : s.id === 'laundry' ? '🧺 ' : '')).join(''))}
+    ${group('Season & weather', WEATHER_TAGS.map((w) => chip('weather', w.id, w.label, G(w.glyph, 18))).join(''))}
+    ${group('Mood & occasion', MOOD_TAGS.map((m) => chip('mood', m.id, m.label, G(m.glyph, 18))).join(''))}
+    ${group('Status', F.STATUS.map((s) => chip('status', s.id, s.label, s.id === 'fav' ? G('blossom', 18) : s.id === 'laundry' ? G('basket', 18) : '')).join(''))}
     ${group('Worn', F.WORN.map((w) => chip('worn', w.id, w.label)).join(''))}
     ${group('Goes with', goes)}`;
 }
@@ -357,7 +366,7 @@ function renderFilterSheet() {
   const d = $('#dlg-filter');
   if (!d.open) return;
   const n = F.applyFilters(state, filters).items.length;
-  d.innerHTML = `<div class="sheet-head"><h2>Filter</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Filter</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
     <div class="sheet-body f-panel">${filterPanel()}</div>
     <div class="sheet-foot"><button type="button" class="btn ghost" data-act="filter-clear" ${F.activeCount(filters) ? '' : 'disabled'}>Clear all</button><button type="button" class="btn primary" data-act="filter-show">Show ${n}</button></div>`;
 }
@@ -394,12 +403,25 @@ function startGoesPick() {
 // An empty screen: one short line, at most one action.
 const empty = (line, action = '') => `<div class="empty"><p>${line}</p>${action}${vineBreak()}</div>`;
 
-function itemCard(i, extra = '') {
-  const dots = (i.colours.length ? i.colours.slice(0, 3).map((c) => c.hex) : [i.colour]).map((h) => `<i style="background:${h}"></i>`).join('');
+// What the closet tiles need, worked out once per render: when each piece was last worn, how often,
+// and which pieces may be filed wrong.
+function closetCardInfo() {
+  const count = new Map();
+  for (const d of state.diary) for (const id of d.itemIds) count.set(id, (count.get(id) || 0) + 1);
+  return { count, last: M.lastWorn(state), today: M.todayISO(), flagged: misfiledIds() };
+}
+
+// A closet tile: the piece on its frame, its name, and a line that says something new (when it was
+// last worn). A blossom marks a favourite; badges on the picture say it's in the wash or filed oddly.
+function itemCard(i, extra = '', info = closetCardInfo()) {
+  const flag = info.flagged.has(i.id) && extra !== 'is-base';
+  const badge = extra === 'is-base' ? '<span class="badge base">Matching this</span>'
+    : flag ? `<span class="badge flag" data-flag="${i.id}">Filed right?</span>`
+    : i.laundry ? `<span class="badge">${G('basket', 15)}in the wash</span>` : '';
   return `<button type="button" class="item ${i.laundry ? 'is-laundry' : ''} ${extra}" data-item="${i.id}">
-    <span class="frame">${pic(i)}<span class="fav-btn ${i.favourite ? 'on' : ''}" data-fav="${i.id}" role="switch" aria-checked="${i.favourite}" aria-label="Favourite">${i.favourite ? '♥' : '♡'}</span>${i.laundry ? '<span class="badge">🧺 in the wash</span>' : ''}${extra === 'is-base' ? '<span class="badge base">Matching this</span>' : ''}</span>
+    <span class="frame">${pic(i)}<span class="fav-btn ${i.favourite ? 'on' : ''}" data-fav="${i.id}" role="switch" aria-checked="${i.favourite}" aria-label="Favourite">${i.favourite ? G('blossom', 24) : glyph('blossom', { tone: 'outline', size: 22 })}</span>${badge}</span>
     <span class="name">${esc(i.name)}</span>
-    <span class="meta"><span class="dots">${dots}</span>${esc(KIND_LABELS[i.kind] || '')}</span></button>`;
+    <span class="meta"><i class="dot" style="background:${esc(i.colour)}"></i><span class="wl">${esc(wornLine(info.count.get(i.id) || 0, info.last.get(i.id), info.today))}</span></span></button>`;
 }
 
 // ---------- Add (one + button: live camera, Add photo, Type it) ----------
@@ -411,7 +433,7 @@ function camBox(name) {
 
 function openAdd() {
   const d = $('#dlg-add');
-  d.innerHTML = `<div class="sheet-head"><h2>Add a piece</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Add a piece</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
     <div class="sheet-body">${camBox('add')}
       <div class="add-alt"><button type="button" class="btn" data-act="add-photo">${LIB_SVG}Add photo</button><button type="button" class="btn" data-act="add-name">${PEN_SVG}Type it</button><button type="button" class="btn span2" data-act="add-link-open">${LINK_SVG}From a shop link</button></div>
       <form id="add-link-form" class="add-row" hidden><input id="add-link" type="url" inputmode="url" placeholder="Paste a shop link" autocomplete="off" enterkeyhint="go" />
@@ -483,16 +505,16 @@ function renderItemSheet() {
   const type = TYPES.find((t) => t.id === it.type) || TYPES[0];
   const worn = it.id ? M.timesWorn(state, it.id) : 0;
   const last = it.id ? M.lastWorn(state).get(it.id) : null;
-  const tagChips = (list, chosen, attr) => list.map((t) => `<button type="button" class="chip" ${attr}="${t.id}" aria-pressed="${chosen.includes(t.id)}">${t.emoji} ${esc(t.label)}</button>`).join('');
+  const tagChips = (list, chosen, attr) => list.map((t) => `<button type="button" class="chip" ${attr}="${t.id}" aria-pressed="${chosen.includes(t.id)}">${G(t.glyph, 18)}${esc(t.label)}</button>`).join('');
   const custom = [...new Set([...state.customTags, ...it.tags])];
-  d.innerHTML = `<div class="sheet-head"><h2>${it.id ? esc(it.name) : 'New piece'}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>${it.id ? esc(it.name) : 'New piece'}</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <div class="item-hero">
-      <div class="hero-pic">${pic(it, 'xl')}</div>
+      <div class="hero-pic">${pic(it, 'xl')}${it.favourite ? `<span class="hero-fav">${G('blossom', 34)}</span>` : ''}</div>
       ${it.photoId ? `<div class="row center">
-        <button type="button" class="btn small" data-act="crop">✂️ Crop</button>
+        <button type="button" class="btn small" data-act="crop">${G('scissors', 18)}Crop</button>
         <label class="toggle small"><input type="checkbox" id="item-cut" ${it.useCutout ? 'checked' : ''}/><span>Remove background</span></label></div>`
-        : `<div class="row center"><button type="button" class="btn small" data-act="find-pic">🔎 Find a picture</button></div>`}
+        : `<div class="row center"><button type="button" class="btn small" data-act="find-pic">${G('find', 18)}Find a picture</button></div>`}
       ${it.credit ? `<p class="credit">Photo: ${esc(it.credit.text)}${it.credit.url ? ` · <a href="${esc(it.credit.url)}" target="_blank" rel="noopener">source</a>` : ''}<br /><button type="button" class="link" data-act="find-pic">Find another</button> · <button type="button" class="link" data-act="drop-photo">Use the drawing</button></p>` : ''}
     </div>
     <label class="field"><span>Name</span><input id="item-name" type="text" placeholder="e.g. Pink cardigan" value="${esc(it.name)}" autocomplete="off" enterkeyhint="done" /></label>
@@ -505,11 +527,11 @@ function renderItemSheet() {
       ${it.pattern && it.pattern !== 'plain' ? `<div class="swatches second"><small>Second colour</small>${PALETTE.map((p) => `<button type="button" class="sw dot" data-colour2="${p.hex}" style="--c:${p.hex}" aria-pressed="${p.hex === (it.colour2 || defaultColour2(it.pattern, it.colour))}" title="${p.name}" aria-label="${p.name}"><i></i></button>`).join('')}</div>` : ''}</div>`}
     <div class="field"><span>Weather & season</span><div class="chips wrap">${tagChips(WEATHER_TAGS, it.weather, 'data-weather')}</div></div>
     <div class="field"><span>Mood, style & occasion</span><div class="chips wrap">${tagChips(MOOD_TAGS, it.moods, 'data-mood')}</div></div>
-    <div class="field"><span>Your own tags</span><div class="chips wrap">${custom.map((t) => `<button type="button" class="chip" data-tag="${esc(t)}" aria-pressed="${it.tags.includes(t)}"># ${esc(t)}</button>`).join('')}
-      <input id="item-tag" class="tag-input" type="text" placeholder="+ new tag" enterkeyhint="done" autocomplete="off" /></div></div>
+    <div class="field"><span>Your own tags</span><div class="chips wrap">${custom.map((t) => `<button type="button" class="chip" data-tag="${esc(t)}" aria-pressed="${it.tags.includes(t)}">${G('tag', 18)}${esc(t)}</button>`).join('')}
+      <input id="item-tag" class="tag-input" type="text" placeholder="Add a tag" enterkeyhint="done" autocomplete="off" /></div></div>
     <div class="row">
-      <label class="toggle"><input type="checkbox" id="item-laundry" ${it.laundry ? 'checked' : ''}/><span>🧺 In the laundry</span></label>
-      <label class="toggle"><input type="checkbox" id="item-fav" ${it.favourite ? 'checked' : ''}/><span>♥ Favourite</span></label>
+      <label class="toggle"><input type="checkbox" id="item-laundry" ${it.laundry ? 'checked' : ''}/><span>${G('basket', 20)}In the wash</span></label>
+      <label class="toggle"><input type="checkbox" id="item-fav" ${it.favourite ? 'checked' : ''}/><span>${G('blossom', 20)}Favourite</span></label>
     </div>
     ${it.id ? pairFields(it) : ''}
     <label class="field"><span>Notes</span><textarea id="item-notes" rows="2" placeholder="Size, where it's from, how to wash it…">${esc(it.notes)}</textarea></label>
@@ -527,8 +549,8 @@ function renderItemSheet() {
 function pairFields(it) {
   const row = (list, which) => {
     const chips = (it[list] || []).map((id) => M.findItem(state, id)).filter(Boolean)
-      .map((o) => `<button type="button" class="chip pair" data-unpair="${list}|${o.id}" aria-label="Remove ${esc(o.name)}">${pic(o, 'tiny')}${esc(o.name)}<span aria-hidden="true">✕</span></button>`).join('');
-    return `<div class="chips wrap pair-row">${chips}<button type="button" class="chip add" data-act="pair-add" data-list="${list}">＋ ${chips ? 'More' : 'Pick pieces'}</button></div>`;
+      .map((o) => `<button type="button" class="chip pair" data-unpair="${list}|${o.id}" aria-label="Remove ${esc(o.name)}">${pic(o, 'tiny')}${esc(o.name)}${RM}</button>`).join('');
+    return `<div class="chips wrap pair-row">${chips}<button type="button" class="chip add" data-act="pair-add" data-list="${list}">${INK('plus', 14)}${chips ? 'More' : 'Pick pieces'}</button></div>`;
   };
   return `<div class="field pairs"><span>Goes with <small>always fine together</small></span>${row('goes')}</div>
     <div class="field pairs"><span>Never with <small>never in one outfit</small></span>${row('never')}</div>`;
@@ -683,7 +705,7 @@ function saveItem() {
   save();
   closeSheet($('#dlg-item'));
   render();
-  toast(isNew ? `${draft.name} added 🌷` : 'Saved');
+  toast(isNew ? `${draft.name} is in your closet` : 'Saved');
   if (isNew) askPersist();
   draft = null;
 }
@@ -732,7 +754,7 @@ function renderFind() {
     limit: `<p class="find-msg">That's today's ${DAILY_LIMIT} searches used up (Openverse is free and keeps it small). Try again tomorrow, or keep the drawing for now.</p>`,
     error: `<p class="find-msg">Couldn't reach Openverse${f.error ? `: ${esc(f.error)}` : ''}.</p>`,
   }[f.status] || '';
-  d.innerHTML = `<div class="sheet-head"><h2>Find a picture</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Find a picture</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <form class="add-row" onsubmit="return false"><input id="find-q" type="search" value="${esc(f.query)}" placeholder="e.g. cardigan" enterkeyhint="search" autocomplete="off" /><button type="submit" class="btn primary small" data-act="find-go">Search</button></form>
     <p class="muted small">Clothes photos from Openverse · only these words are sent · ${left} left today</p>
@@ -818,10 +840,10 @@ async function openCrop() {
   const touch = matchMedia('(pointer: coarse)').matches;
   const hint = localStorage.getItem(CROP_HINT) ? '' : `<p class="crop-hint">${touch ? 'Pinch to zoom, drag corners to crop' : 'Scroll to zoom, drag corners to crop'}</p>`;
   const d = $('#dlg-crop');
-  d.innerHTML = `<div class="sheet-head"><h2>Crop</h2><button type="button" class="x" data-act="crop-cancel" aria-label="Cancel">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Crop</h2><button type="button" class="x" data-act="crop-cancel" aria-label="Cancel">${X_SVG}</button></div>
     <div class="sheet-body"><div class="crop-stage"><img src="${url}" alt="" draggable="false" />
       <div class="crop-frame"><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b></div>${hint}</div>
-      <label class="crop-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" value="0" aria-label="Zoom" /><span aria-hidden="true">＋</span></label>
+      <label class="crop-zoom">${INK('minus', 18)}<input type="range" min="0" max="1000" value="0" aria-label="Zoom" />${INK('plus', 18)}</label>
       <p class="muted small center">The full photo is kept, so you can change this any time.</p></div>
     <div class="sheet-foot"><button type="button" class="btn ghost" data-act="crop-reset">Whole photo</button><button type="button" class="btn primary" data-act="crop-done">Done</button></div>`;
   openSheet(d);
@@ -994,14 +1016,14 @@ function useMyLocation() {
 function openPlace() {
   const d = $('#dlg-place');
   const w = state.settings.manualWeather;
-  d.innerHTML = `<div class="sheet-head"><h2>Today's weather</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Today's weather</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
-    <button type="button" class="btn primary wide" data-act="locate">📍 Use where I am</button>
+    <button type="button" class="btn primary wide" data-act="locate">${INK('place')}Use where I am</button>
     <form id="place-form" class="row"><input id="place-q" type="search" placeholder="…or search your town" autocomplete="off" enterkeyhint="search" /><button class="btn" type="submit">Search</button></form>
     <div id="place-results"></div>
     <div class="field"><span>Or just say how it feels</span><div class="chips wrap">
-      ${BUCKETS.map((b) => `<button type="button" class="chip" data-bucket="${b.id}" aria-pressed="${w?.bucket === b.id}">${{ hot: '🔥', warm: '🌤️', mild: '🍃', cold: '🧣' }[b.id]} ${b.label}</button>`).join('')}
-      <button type="button" class="chip" data-rain aria-pressed="${!!w?.rain}">☔ Rainy</button></div></div>
+      ${BUCKETS.map((b) => `<button type="button" class="chip" data-bucket="${b.id}" aria-pressed="${w?.bucket === b.id}">${G(BUCKET_GLYPHS[b.id], 18)}${b.label}</button>`).join('')}
+      <button type="button" class="chip" data-rain aria-pressed="${!!w?.rain}">${G('umbrella', 18)}Rainy</button></div></div>
     <p class="muted small">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Only a rough location is sent.</p>
   </div>`;
   openSheet(d);
@@ -1043,20 +1065,20 @@ function ctx(seed) {
   return makeContext(state, { weather, mood: vibe(), seed: s });
 }
 
-const VIBE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 5.1 5.3 1.7-5.3 1.7L12 17.1l-1.7-5.1L5 10.3l5.3-1.7ZM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z"/></svg>';
-const THREE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="5.5" height="12" rx="1.6"/><rect x="9.25" y="4.5" width="5.5" height="15" rx="1.6"/><rect x="16" y="6" width="5.5" height="12" rx="1.6"/></svg>';
-const ONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2.5"/></svg>';
-const PIECE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>';
-const MORE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
-const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></svg>';
+const VIBE_SVG = G('swatch');
+const THREE_SVG = G('three');
+const ONE_SVG = G('one');
+const PIECE_SVG = G('tee');
+const MORE_SVG = INK('dots', 22);
+const HEART_SVG = G('heart');
 
 // The weather, small, at the top of Today (tap: where you are, or pick it by hand).
 function weatherPill() {
   const unit = state.settings.unit || 'C';
-  if (!weather) return `<button type="button" class="wx-pill none" data-act="place" title="${esc(weatherError || 'Your town, or pick it by hand')}"><span class="wx-e" aria-hidden="true">🌤️</span><span>Set the weather</span></button>`;
+  if (!weather) return `<button type="button" class="wx-pill none" data-act="place" title="${esc(weatherError || 'Your town, or pick it by hand')}">${G('suncloud', 22)}<span class="wx-l">Set the weather</span></button>`;
   const big = weather.manual ? BUCKETS.find((b) => b.id === weather.bucket).label : showTemp(weather.tempC, unit);
   const what = weather.manual ? (weather.rain ? 'rainy' : '') : weather.label;
-  return `<button type="button" class="wx-pill" data-act="place" aria-label="Weather: ${esc(`${big} ${what}`.trim())}. Change it"><span class="wx-e" aria-hidden="true">${weather.emoji}</span><b>${esc(big)}</b>${what ? `<span class="wx-l">${esc(what)}</span>` : ''}${weatherError ? '<small>offline</small>' : ''}</button>`;
+  return `<button type="button" class="wx-pill" data-act="place" aria-label="Weather: ${esc(`${big} ${what}`.trim())}. Change it">${G(weather.glyph, 22)}<b>${esc(big)}</b>${what ? `<span class="wx-l">${esc(what)}</span>` : ''}${weatherError ? '<small>offline</small>' : ''}</button>`;
 }
 
 function renderTodayHead() {
@@ -1126,8 +1148,8 @@ function steerChips() {
   const v = vibeTag(vibe());
   const a = anchorId && M.findItem(state, anchorId);
   const bits = [];
-  if (v) bits.push(`<button type="button" class="chip on" data-act="vibe-clear" aria-label="Vibe ${esc(v.label)}: back to automatic">${v.emoji} ${esc(v.label)}<span aria-hidden="true">✕</span></button>`);
-  if (a) bits.push(`<button type="button" class="chip on" data-act="anchor-clear" aria-label="Stop building around ${esc(a.name)}">${pic(a, 'tiny')}Built around ${esc(a.name)}<span aria-hidden="true">✕</span></button>`);
+  if (v) bits.push(`<button type="button" class="chip on" data-act="vibe-clear" aria-label="Vibe ${esc(v.label)}: back to automatic">${G(v.glyph, 18)}${esc(v.label)}${RM}</button>`);
+  if (a) bits.push(`<button type="button" class="chip on" data-act="anchor-clear" aria-label="Stop building around ${esc(a.name)}">${pic(a, 'tiny')}Built around ${esc(a.name)}${RM}</button>`);
   const note = changing ? '<p class="muted small center changing">Wear this replaces what you logged today. <button type="button" class="link" data-act="keep-worn">Keep that</button></p>' : '';
   return `${bits.length ? `<div class="steer-chips">${bits.join('')}</div>` : ''}${note}`;
 }
@@ -1184,7 +1206,7 @@ function renderToday() {
   body.innerHTML = `${chips}
     <div class="card look stitch today-look">${arranging ? '' : moreButton()}${flatlay(outfit.pieces, { controls: true, arrange: outfit.arrange, arranging })}${arranging ? '' : moreMenu()}</div>
     ${arranging ? '' : `<div class="today-side">${outfit.why ? `<p class="why">${esc(outfit.why)}</p>` : ''}${miss ? `<p class="missing-line">${esc(miss)}</p>` : ''}
-    <div class="today-actions"><button type="button" class="btn big" data-act="another">↻ Another</button><button type="button" class="btn primary big" data-act="wear">✓ Wear this</button></div>
+    <div class="today-actions"><button type="button" class="btn big" data-act="another">${INK('another')}Another</button><button type="button" class="btn primary big" data-act="wear">${INK('hanger')}Wear this</button></div>
     ${steerRow()}</div>`}`;
   hydrate(body);
   if (arranging) bindArrange($('#today-body .board'), outfit);
@@ -1200,7 +1222,7 @@ function renderThree(body, chips) {
   body.innerHTML = `${chips}<div class="trio" role="list" aria-label="Three outfits">${trio.map((o, i) => `<div class="card look stitch trio-card" role="listitem">
       <span class="trio-n">${i + 1} of ${trio.length}</span>${flatlay(o.pieces, { small: true })}
       ${o.why ? `<p class="why">${esc(o.why)}</p>` : ''}${o.missing.length ? `<p class="missing-line">${esc(missingLine(o.missing, { weather }))}</p>` : ''}
-      <button type="button" class="btn primary wide" data-wear-choice="${i}">✓ Wear this</button></div>`).join('')}</div>
+      <button type="button" class="btn primary wide" data-wear-choice="${i}">${INK('hanger')}Wear this</button></div>`).join('')}</div>
     <p class="muted small center trio-foot"><span class="phone-only">Swipe for all three · </span><button type="button" class="link" data-act="three-new">Show 3 others</button></p>
     ${steerRow()}`;
   hydrate(body);
@@ -1210,7 +1232,7 @@ function renderThree(body, chips) {
 function renderWorn(body, e) {
   const pieces = wornPieces(e);
   const has = Object.keys(pieces).length;
-  body.innerHTML = `<div class="card look stitch today-look worn">${moreButton()}<span class="worn-badge">✓ Wearing this today</span>
+  body.innerHTML = `<div class="card look stitch today-look worn">${moreButton()}<span class="worn-badge">${G('hanger', 18)}Wearing this today</span>
       ${has ? flatlay(pieces, { arrange: state.outfits.find((o) => o.id === e.outfitId)?.arrange }) : `<div class="worn-shot only">${dayShot(e)}</div>`}${moreMenu()}</div>
     <div class="today-side">${e.photoId && has ? `<div class="worn-shot">${dayShot(e)}</div>` : ''}
     ${e.note ? `<p class="why">${esc(e.note)}</p>` : ''}
@@ -1235,7 +1257,7 @@ function wearOutfit(o, { outfitId = null, others = [] } = {}) {
   menuOpen = false;
   save();
   render();
-  toast('Logged for today ✓', () => {
+  toast('Logged for today', () => {
     state.ratings = ratings;
     state.diary = state.diary.filter((d) => d.date !== today);
     if (before) { state.diary.push(before); state.diary.sort((a, b) => a.date.localeCompare(b.date)); }
@@ -1248,10 +1270,10 @@ function wearOutfit(o, { outfitId = null, others = [] } = {}) {
 function openVibe() {
   const d = $('#dlg-vibe');
   const v = vibe();
-  d.innerHTML = `<div class="sheet-head"><h2>Change vibe</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Change vibe</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body"><p class="muted small">Automatic goes by the weather and what you've worn lately. Pick a vibe to steer today's outfits; tomorrow it's back to automatic.</p>
-    <div class="vibes"><button type="button" class="vibe" data-vibe="" aria-pressed="${!v}"><span aria-hidden="true">✿</span>Automatic</button>
-    ${MOOD_TAGS.map((m) => `<button type="button" class="vibe" data-vibe="${m.id}" aria-pressed="${v === m.id}"><span aria-hidden="true">${m.emoji}</span>${esc(m.label)}</button>`).join('')}</div></div>`;
+    <div class="vibes"><button type="button" class="vibe" data-vibe="" aria-pressed="${!v}">${G('blossom', 28)}Automatic</button>
+    ${MOOD_TAGS.map((m) => `<button type="button" class="vibe" data-vibe="${m.id}" aria-pressed="${v === m.id}">${G(m.glyph, 28)}${esc(m.label)}</button>`).join('')}</div></div>`;
   openSheet(d);
 }
 function setVibe(id) {
@@ -1284,9 +1306,9 @@ function renderPick() {
   const groups = TYPES.map((t) => ({ t, items: shown.filter((i) => i.type === t.id) })).filter((g) => g.items.length);
   const title = anchor ? 'Start from one piece' : `${pickFor.list === 'goes' ? 'Goes with' : 'Never with'} ${draft.name}`;
   const sub = anchor ? 'Pick a piece and today’s outfit is built around it.' : pickFor.list === 'goes' ? 'Always fine together. Your pairs beat every other rule.' : 'Never put in one outfit with it.';
-  d.innerHTML = `<div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body"><p class="muted small">${sub}</p>
-    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="pick-q" type="search" placeholder="Name, colour, kind…" value="${esc(pickQ)}" autocomplete="off" enterkeyhint="search" /></label>
+    <label class="search">${G('find', 18)}<input id="pick-q" type="search" placeholder="Name, colour, kind…" value="${esc(pickQ)}" autocomplete="off" enterkeyhint="search" /></label>
     ${groups.map((g) => `<h3 class="pick-h">${esc(g.t.label)}</h3><div class="pick-grid">${g.items.map((i) => `<button type="button" class="pick ${opposite.has(i.id) ? 'opposite' : ''}" data-pick="${i.id}" aria-pressed="${chosen.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div>`).join('') || '<p class="muted small center">Nothing by that name.</p>'}
   </div>${anchor ? '' : '<div class="sheet-foot"><span></span><button type="button" class="btn primary" data-act="pick-done">Done</button></div>'}`;
   hydrate(d);
@@ -1303,12 +1325,12 @@ function renderRules() {
   const opts = selectorOptions(state.items);
   const select = (id, label) => `<select id="${id}" aria-label="${label}">${['Kind', 'Type', 'Tag'].map((g) => { const o = opts.filter((x) => x.group === g); return o.length ? `<optgroup label="${g}">${o.map((x) => `<option value="${esc(x.sel)}">${esc(x.label)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`;
   const learned = learnedPairs(state).slice(0, 12);
-  d.innerHTML = `<div class="sheet-head"><h2>Outfit rules</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Outfit rules</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <p class="muted small">Every outfit has one top and bottom (or a dress), shoes, and a layer when it’s cold. Then, in this order: your pairs on a piece, your rules here, the built-in rules, and what the app has learned.</p>
     <div class="field"><span>Built in</span>${BUILTINS.map((b) => `<label class="toggle rule-toggle"><input type="checkbox" data-builtin="${b.id}" ${off.includes(b.id) ? '' : 'checked'} /><span><b>${esc(b.label)}</b><small>${esc(b.detail)}</small></span></label>`).join('')}</div>
     <div class="field"><span>Your rules</span>
-      ${state.rules.length ? `<div class="rule-list">${state.rules.map((r) => `<div class="rule-row"><span><b>${esc(selectorLabel(r.a))}</b> ${r.verdict === 'never' ? 'never with' : 'goes with'} <b>${esc(selectorLabel(r.b))}</b></span><button type="button" class="x small" data-unrule="${esc(r.id)}" aria-label="Remove this rule">✕</button></div>`).join('')}</div>` : '<p class="muted small">None yet. For example: Sweatpants never with Sneakers.</p>'}
+      ${state.rules.length ? `<div class="rule-list">${state.rules.map((r) => `<div class="rule-row"><span><b>${esc(selectorLabel(r.a))}</b> ${r.verdict === 'never' ? 'never with' : 'goes with'} <b>${esc(selectorLabel(r.b))}</b></span><button type="button" class="x small" data-unrule="${esc(r.id)}" aria-label="Remove this rule">${X_SVG}</button></div>`).join('')}</div>` : '<p class="muted small">None yet. For example: Sweatpants never with Sneakers.</p>'}
       ${opts.length ? `<div class="rule-add">${select('rule-a', 'First')}<select id="rule-v" aria-label="Rule"><option value="never">never with</option><option value="goes">goes with</option></select>${select('rule-b', 'Second')}<button type="button" class="btn small" data-act="rule-add">Add</button></div>` : ''}
     </div>
     <div class="field"><span>What it learned <small>from Wear this and Another</small></span>
@@ -1330,7 +1352,7 @@ function renderFiled() {
   const d = $('#dlg-filed');
   const list = misfiled(state);
   const one = (type) => TYPES.find((t) => t.id === type)?.one || type;
-  d.innerHTML = `<div class="sheet-head"><h2>Check these pieces</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Check these pieces</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body"><p class="muted small">Outfits go by a piece’s type. These names say another type than the one they’re filed as.</p>
     ${list.length ? list.map((m) => `<div class="card filed-row"><span class="gap-pic">${pic(m.item)}</span><span class="gap-text"><b>${esc(m.item.name)}</b><small>Filed as ${esc(one(m.item.type))} · the name says ${esc(KIND_LABELS[m.kind])}</small>
       <span class="row"><button type="button" class="btn small primary" data-refile="${m.item.id}|${m.kind}">Change to ${esc(KIND_LABELS[m.kind])}</button><button type="button" class="btn small ghost" data-fileok="${m.item.id}">It’s right</button></span></span></div>`).join('') : empty('All sorted.')}
@@ -1412,8 +1434,8 @@ async function sendCard() {
 
 // ---------- Arrange: drag pieces on the flat-lay (saved with the look; Auto layout puts them back) ----------
 let arranging = false;
-const MOVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
-const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M7 10.5H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1"/></svg>';
+const MOVE_SVG = G('move');
+const SHARE_SVG = G('share');
 
 // target: an object with pieces and arrange (today's outfit); changes go into target.arrange.
 function bindArrange(board, target) {
@@ -1466,10 +1488,10 @@ function openLook(id) {
   if (!o) return;
   const d = $('#dlg-look');
   d.dataset.id = id;
-  d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><input id="look-name" class="title-input" value="${esc(o.name)}" aria-label="Look name" /><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
     <div class="sheet-body"><div class="card look stitch">${flatlay(o.pieces, { arrange: o.arrange })}</div>
     <p class="muted small">Saved ${prettyDate(o.createdAt)} · worn ${state.diary.filter((d) => d.outfitId === o.id).length}×</p></div>
-    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="icon-btn share" data-act="share-look" aria-label="Share as a picture">${SHARE_SVG}</button><button type="button" class="btn primary" data-act="look-wear">✓ Wear today</button></div>`;
+    <div class="sheet-foot"><button type="button" class="btn ghost danger" data-act="delete-look">Delete</button><button type="button" class="icon-btn share" data-act="share-look" aria-label="Share as a picture">${SHARE_SVG}</button><button type="button" class="btn primary" data-act="look-wear">${INK('hanger')}Wear today</button></div>`;
   openSheet(d);
   hydrate(d);
 }
@@ -1510,7 +1532,7 @@ function openDay(date) {
 function renderDay() {
   const d = $('#dlg-day');
   const sel = new Set(dayDraft.itemIds);
-  d.innerHTML = `<div class="sheet-head"><h2>${esc(prettyDate(dayDraft.date))}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>${esc(prettyDate(dayDraft.date))}</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     ${dayDraft.photoId ? `<div class="log-shot">${dayShot(dayDraft)}<button type="button" class="btn small ghost" data-act="day-photo-del">Remove photo</button></div>` : ''}
     ${state.outfits.length ? `<div class="field"><span>A saved look</span><div class="chips scroll">${state.outfits.map((o) => `<button type="button" class="chip" data-day-look="${o.id}" aria-pressed="${dayDraft.outfitId === o.id}">${esc(o.name)}</button>`).join('')}</div></div>` : ''}
@@ -1552,7 +1574,7 @@ function renderLog() {
   const L = logDraft;
   const sel = new Set(L.itemIds);
   const items = [...state.items].sort((a, b) => (sel.has(b.id) ? 1 : 0) - (sel.has(a.id) ? 1 : 0));
-  d.innerHTML = `<div class="sheet-head"><h2>Today <small>${esc(prettyDate(L.date))}</small></h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Today <small>${esc(prettyDate(L.date))}</small></h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <div id="log-photo">${logPhotoArea()}</div>
     <div class="field"><span>Worn <b id="log-count">${sel.size}</b></span><div class="pick-grid">${items.map((i) => `<button type="button" class="pick" data-log-item="${i.id}" aria-pressed="${sel.has(i.id)}">${pic(i)}<small>${esc(i.name)}</small></button>`).join('')}</div></div>
@@ -1602,7 +1624,7 @@ async function saveLog() {
     logDraft = null;
     closeSheet($('#dlg-log'));
     render();
-    toast('Saved to your diary 📔');
+    toast('Saved to your diary');
   } catch (err) {
     if (btn) btn.disabled = false;
     toast(err.message || 'Could not save');
@@ -1642,11 +1664,11 @@ function renderWish() {
   const gaps = findGaps(state);
   body.innerHTML = `
     <form id="wish-form" class="add-row"><input id="wish-q" type="text" placeholder="Paste a shop link, or type a wish" autocomplete="off" enterkeyhint="done" />
-      <button type="button" class="btn" data-act="wish-paste" aria-label="Paste a link">${CLIP_SVG}</button><button class="btn primary" type="submit" aria-label="Add" disabled>＋</button></form>
+      <button type="button" class="btn" data-act="wish-paste" aria-label="Paste a link">${CLIP_SVG}</button><button class="btn primary" type="submit" aria-label="Add" disabled>${INK('plus', 22)}</button></form>
     <div class="wish-cols"><div>
     <h3 class="section">Wishlist</h3>
     ${state.wishlist.length ? `<div class="wishes">${state.wishlist.map(wishCard).join('')}</div>` : empty('No wishes yet.')}</div>
-    ${gaps.length ? `<div><h3 class="section">Gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52, pattern: g.wish.pattern, colour2: g.wish.colour2 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">＋ Wish</button></div>`).join('')}</div></div>` : ''}
+    ${gaps.length ? `<div><h3 class="section">Gaps <small>from your closet</small></h3><div class="gaps">${gaps.map((g) => `<div class="card gap"><span class="gap-pic">${iconSVG(g.wish.kind, g.wish.colour, { size: 52, pattern: g.wish.pattern, colour2: g.wish.colour2 })}</span><span class="gap-text"><b>${esc(g.title)}</b><small>${esc(g.why)}</small></span><button type="button" class="btn small" data-gap="${g.id}">${INK('plus', 14)}Wish</button></div>`).join('')}</div></div>` : ''}
     </div>`;
   body._gaps = gaps;
   hydrate(body);
@@ -1767,7 +1789,7 @@ async function boughtWish(id) {
   save();
   closeSheet($('#dlg-wish'));
   render();
-  toast(`${it.name} is in your closet 🎉`, () => { show('closet'); openItem(it.id); }, 'Open');
+  toast(`${it.name} is in your closet`, () => { show('closet'); openItem(it.id); }, 'Open');
 }
 
 // One Microlink request (only the link is sent). The answer is kept on the wish, so it isn't asked again.
@@ -1831,13 +1853,13 @@ function renderWishSheet() {
   const pv = w.preview;
   const left = requestsLeft(state.settings.previews, M.todayISO());
   const site = pv?.site || (w.link ? siteName(w.link) : '');
-  d.innerHTML = `<div class="sheet-head"><h2>${esc(w.name)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>${esc(w.name)}</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <div class="wish-hero"><span class="wish-pic big">${wishPic(w)}</span>
       <span class="gap-text">${site ? `<b>${esc(site)}</b>` : ''}${pv?.price != null ? `<span class="price">${esc(formatPrice({ amount: pv.price, currency: pv.currency }))}</span>` : ''}
         ${w.drop ? `<span class="drop-badge">Price dropped · was ${esc(formatPrice({ amount: w.drop.from, currency: pv?.currency }))}</span>` : ''}
         ${pv?.fetchedAt ? `<small>Checked ${esc(prettyDate(M.todayISO(new Date(pv.fetchedAt))))}</small>` : ''}
-        <span class="row">${w.link ? `<button type="button" class="btn small" data-act="wish-refresh" ${left ? '' : 'disabled'}>↻ Preview</button>` : ''}<button type="button" class="btn small" data-act="wish-photo">${w.photoId ? 'New photo' : 'Add photo'}</button></span></span></div>
+        <span class="row">${w.link ? `<button type="button" class="btn small" data-act="wish-refresh" ${left ? '' : 'disabled'}>${INK('another', 16)}Preview</button>` : ''}<button type="button" class="btn small" data-act="wish-photo">${w.photoId ? 'New photo' : 'Add photo'}</button></span></span></div>
     <label class="field"><span>Name</span><input id="wish-name" type="text" value="${esc(w.name)}" autocomplete="off" /></label>
     <label class="field"><span>Link</span><input id="wish-link" type="url" value="${esc(w.link)}" placeholder="https://…" autocomplete="off" inputmode="url" /></label>
     <label class="field"><span>Your price${pv?.price != null ? ' <small>(if the shop’s is wrong)</small>' : ''}</span><input id="wish-price" type="text" inputmode="decimal" value="${w.price ?? ''}" placeholder="e.g. 24.99" autocomplete="off" /></label>
@@ -1873,16 +1895,16 @@ async function openSettings() {
     if (est?.usage) usage = `${(est.usage / 1048576).toFixed(1)} MB used`;
   } catch {}
   const inst = standalone();
-  d.innerHTML = `<div class="sheet-head"><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="sheet-head"><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">${X_SVG}</button></div>
   <div class="sheet-body">
     <div class="card note">
-      <b>${inst ? 'On your Home Screen ✓' : isIOS ? 'Share ⬆︎ → Add to Home Screen' : 'Running in the browser'}</b>
-      <p class="small">Storage: ${persisted ? 'kept ✓' : 'may be cleared when space runs low'}${usage ? ` · ${usage}` : ''}</p>
+      <b>${inst ? 'On your Home Screen' : isIOS ? 'Share, then Add to Home Screen' : 'Running in the browser'}</b>
+      <p class="small">Storage: ${persisted ? 'kept' : 'may be cleared when space runs low'}${usage ? ` · ${usage}` : ''}</p>
     </div>
     <div class="field"><span>Backup</span>
       <p class="small muted">One file: clothes, photos, looks, diary.</p>
-      <div class="row"><button type="button" class="btn primary" data-act="export">⬇︎ Save a backup</button><button type="button" class="btn" data-act="import">⬆︎ Restore</button></div></div>
-    <div class="field"><span>Style</span><div class="seg" role="group" aria-label="Style">${[['cozy', '🌸 Cozy'], ['wardrobe', '🪵 Wardrobe']].map(([id, l]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${document.documentElement.dataset.theme === id}">${l}</button>`).join('')}</div>
+      <div class="row"><button type="button" class="btn primary" data-act="export">Save a backup</button><button type="button" class="btn" data-act="import">Restore</button></div></div>
+    <div class="field"><span>Style</span><div class="seg" role="group" aria-label="Style">${[['cozy', `${G('blossom', 18)}Cozy`], ['wardrobe', `${G('hanger', 18)}Wardrobe`]].map(([id, l]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${document.documentElement.dataset.theme === id}">${l}</button>`).join('')}</div>
       <p class="small muted">Wardrobe: dark wood and brass instead of flowers.</p></div>
     <div class="field"><span>Temperature</span><div class="seg"><button type="button" data-unit="C" aria-pressed="${unit === 'C'}">°C</button><button type="button" data-unit="F" aria-pressed="${unit === 'F'}">°F</button></div></div>
     <div class="field"><span>Outfits</span><button type="button" class="list-btn" data-act="rules">Outfit rules <small>${state.rules.length ? `${state.rules.length} of yours` : 'and what it learned'}</small> ›</button></div>
@@ -1930,7 +1952,7 @@ async function exportBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   state.settings.lastBackup = M.todayISO();
   save();
-  toast('Backup saved 💾');
+  toast('Backup saved');
 }
 
 $('#file-backup').addEventListener('change', async (e) => {
@@ -1959,7 +1981,7 @@ $('#file-backup').addEventListener('change', async (e) => {
     anchorId = null;
     closeSheet($('#dlg-settings'));
     render();
-    toast('Closet restored 🌸');
+    toast('Closet restored');
   } catch (err) {
     toast(err.message || 'That file could not be read');
   }
@@ -1982,6 +2004,7 @@ for (const d of $$('dialog.sheet')) {
 
 // ---------- One click handler ----------
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-flag]')) return openFiled();
   const fav = e.target.closest('[data-fav]');
   if (fav) {
     const it = M.findItem(state, fav.dataset.fav);
@@ -2140,7 +2163,7 @@ document.addEventListener('click', async (e) => {
     if (e0 && !e0.outfitId) e0.outfitId = o.id;
     save();
     renderLooks();
-    return toast(`Saved to Looks as “${o.name}” ♡`);
+    return toast(`Saved to Looks as “${o.name}”`);
   }
   if (act === 'arrange') { arranging = true; menuOpen = false; return renderToday(); }
   if (act === 'arrange-done') { arranging = false; return renderToday(); }

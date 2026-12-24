@@ -1,7 +1,7 @@
 // Soft hand-drawn line icons for clothes without a photo, tinted to the item's colour.
 // Each icon is an outline (filled with the colour, printed a little off-register like a riso print)
 // plus detail lines. A gentle wobble filter makes the lines look drawn by hand.
-import { mix, luminance, paletteById } from './colour.js?v=202612230351';
+import { mix, luminance, paletteById } from './colour.js?v=202612241320';
 
 // 64×64 drawings. `o` is the outline, `d` the details, `dots` small buttons [x, y].
 const SHAPES = {

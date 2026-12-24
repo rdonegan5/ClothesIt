@@ -1,5 +1,5 @@
 // Screenshots at iPhone size (390×844 CSS px, 3× like an iPhone 14/15) with the sample closet, then a PC.
-// Usage: node scripts/shots.mjs [out folder]   (default: shots/). ONLY='^p0' takes some of them.
+// Usage: node scripts/shots.mjs [out folder]   (default: shots/). ONLY='^p0' takes some of them. PHONE_W=375 (or 430) checks other phone widths.
 // Uses `npm run serve` if it's running, or starts its own server.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -10,6 +10,7 @@ import { launch, sleep } from './cdp.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] || join(root, 'shots'));
 const port = Number(process.env.PORT) || 5183;
+const phoneW = Number(process.env.PHONE_W) || 390;
 const base = `http://localhost:${port}/`;
 mkdirSync(out, { recursive: true });
 
@@ -30,7 +31,7 @@ b.on((m) => {
 await b.send('Runtime.enable');
 await b.send('Page.enable');
 const phone = async () => {
-  await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await b.send('Emulation.setDeviceMetricsOverride', { width: phoneW, height: 844, deviceScaleFactor: 3, mobile: true, screenWidth: phoneW, screenHeight: 844 });
   await b.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 };
@@ -99,6 +100,11 @@ await shot('p18-looks', `${T}#looks`);
 await shot('p19-diary', `${T}#diary`);
 await shot('p20-log-photo', `${T}#today`, `__cb.wear(); ${wait(300)} __cb.openLog(); ${wait(1500)}`);
 await shot('p21-empty', `#today`); // the screenshot browser starts with nothing saved
+// The add flow (the + sheet, a typed piece with its tags), the weather sheet and the filter panel.
+await shot('p22-add-sheet', `${T}#closet`, `__cb.openAdd(); ${wait(400)}`);
+await shot('p23-new-piece', `${T}#closet`, `__cb.openItem(null, { name: 'Pink knit beanie', type: 'accessory', kind: 'beanie', weather: ['winter'], moods: ['cozy', 'cute'], favourite: true }); ${wait(300)} document.querySelector('#dlg-item .types').scrollIntoView({ block: 'start' });`);
+await shot('p24-place-sheet', `${T}#today`, `__cb.openPlace()`);
+await shot('p25-filter', `${T}#closet`, `document.querySelector('#view-closet [data-act=filter]').click(); ${wait(300)} document.querySelector('#dlg-filter .f-group:nth-child(4)')?.scrollIntoView({ block: 'start' });`);
 // Wardrobe style
 await shot('w01-today', `${T}&theme=wardrobe#today`);
 await shot('w02-today-more', `${T}&theme=wardrobe#today`, `__cb.menu(true)`);

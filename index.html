@@ -13,10 +13,10 @@
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
     <script>try{var t=(location.search.match(/[?&]theme=(\w+)/)||[])[1]||localStorage.getItem('cb-theme');if(t==='wardrobe'){document.documentElement.dataset.theme='wardrobe';document.querySelector('meta[name=theme-color]').content='#1f1611'}}catch(e){}</script>
     <script>try{if(localStorage.getItem('cb-empty')==='1'&&!/[?&]demo/.test(location.search))document.documentElement.classList.add('closet-empty')}catch(e){}</script>
-    <link rel="stylesheet" href="style.css?v=202612230351" />
+    <link rel="stylesheet" href="style.css?v=202612241320" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612230351" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612241320" type="image/svg+xml" />
   </head>
   <body data-view="today" data-closet="clothes">
     <div class="corner tl" aria-hidden="true"></div>
@@ -39,9 +39,7 @@
             <button type="button" data-mode="clothes" aria-pressed="true">Clothes</button>
             <button type="button" data-mode="wish" aria-pressed="false">Wishlist</button>
           </div>
-          <button type="button" class="icon-btn phone-only" data-act="settings" aria-label="Settings and backup">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.23 10.41L21.47 10.42L21.47 13.58L19.23 13.59A7.4 7.4 0 0 1 18.23 15.99L19.81 17.58L17.58 19.81L15.99 18.23A7.4 7.4 0 0 1 13.59 19.23L13.58 21.47L10.42 21.47L10.41 19.23A7.4 7.4 0 0 1 8.01 18.23L6.42 19.81L4.19 17.58L5.77 15.99A7.4 7.4 0 0 1 4.77 13.59L2.53 13.58L2.53 10.42L4.77 10.41A7.4 7.4 0 0 1 5.77 8.01L4.19 6.42L6.42 4.19L8.01 5.77A7.4 7.4 0 0 1 10.41 4.77L10.42 2.53L13.58 2.53L13.59 4.77A7.4 7.4 0 0 1 15.99 5.77L17.58 4.19L19.81 6.42L18.23 8.01A7.4 7.4 0 0 1 19.23 10.41Z" /><circle cx="12" cy="12" r="3.1" /></svg>
-          </button>
+          <button type="button" class="icon-btn phone-only" data-act="settings" aria-label="Settings and backup"><i data-g="gear" data-tone="colour" data-size="24"></i></button>
         </header>
         <div id="closet-body" class="body"></div>
         <div id="wish-body" class="body" hidden></div>
@@ -59,24 +57,25 @@
       </section>
     </main>
 
-    <button type="button" class="fab" data-act="add" aria-label="Add clothes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+    <!-- Icons: <i data-g="…"> is swapped for its hand-drawn glyph (src/glyphs.js) when app.js starts. -->
+    <button type="button" class="fab" data-act="add" aria-label="Add clothes"><i data-g="plus" data-size="26"></i></button>
 
     <nav class="tabs" aria-label="Screens">
       <div class="brand wide-only"><img src="favicon.svg" alt="" width="34" height="34" /><b>ClothesIt</b></div>
       <button type="button" data-view="today" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9l5.2-.7Z" /></svg>
+        <i data-g="sun" data-tone="both"></i>
         <span>Today</span>
       </button>
       <button type="button" data-view="closet">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.7-.8 1.2v.6M12 8.6l-8.2 6.3c-.8.6-.4 1.9.6 1.9h15.2c1 0 1.4-1.3.6-1.9Z" /></svg>
+        <i data-g="hanger" data-tone="both"></i>
         <span>Closet</span>
       </button>
       <button type="button" data-view="looks">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 3.5v17M11 8.5h5.5M11 12h4" /></svg>
+        <i data-g="book" data-tone="both"></i>
         <span>Looks</span>
       </button>
       <div id="side-filter" class="side-filter wide-only" aria-label="Filter the closet"></div>
-      <button type="button" class="side-settings wide-only" data-act="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.23 10.41L21.47 10.42L21.47 13.58L19.23 13.59A7.4 7.4 0 0 1 18.23 15.99L19.81 17.58L17.58 19.81L15.99 18.23A7.4 7.4 0 0 1 13.59 19.23L13.58 21.47L10.42 21.47L10.41 19.23A7.4 7.4 0 0 1 8.01 18.23L6.42 19.81L4.19 17.58L5.77 15.99A7.4 7.4 0 0 1 4.77 13.59L2.53 13.58L2.53 10.42L4.77 10.41A7.4 7.4 0 0 1 5.77 8.01L4.19 6.42L6.42 4.19L8.01 5.77A7.4 7.4 0 0 1 10.41 4.77L10.42 2.53L13.58 2.53L13.59 4.77A7.4 7.4 0 0 1 15.99 5.77L17.58 4.19L19.81 6.42L18.23 8.01A7.4 7.4 0 0 1 19.23 10.41Z" /><circle cx="12" cy="12" r="3.1" /></svg><span>Settings</span></button>
+      <button type="button" class="side-settings wide-only" data-act="settings"><i data-g="gear" data-tone="colour" data-size="24"></i><span>Settings</span></button>
     </nav>
 
     <dialog id="dlg-add" class="sheet" aria-label="Add clothes"></dialog>
@@ -99,7 +98,7 @@
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612230351"></script>
-    <script type="module" src="src/feedback-init.js?v=202612230351"></script>
+    <script type="module" src="src/app.js?v=202612241320"></script>
+    <script type="module" src="src/feedback-init.js?v=202612241320"></script>
   </body>
 </html>

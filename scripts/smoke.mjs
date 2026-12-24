@@ -201,15 +201,15 @@ await step('Settings → Outfit rules: add and remove a rule, switch the built-i
   await click('#dlg-settings [data-close]');
 });
 
-await step('A piece filed as the wrong type: Check, then Change to Dress', async () => {
+await step('A piece filed as the wrong type: Filed right?, then Change to Dress', async () => {
   await ev(`const s = __cb.state(); s.items.push({ ...s.items.find((i) => i.name === 'White tee'), id: 'xfiled', name: 'Green wrap dress', goes: [], never: [] }); __cb.render();`);
   await sleep(200);
-  check(await has('.card.hint.filed'), 'no Check card');
-  await click('[data-act=filed]');
+  check(await has('[data-flag=xfiled]'), 'no Filed right? flag on the piece');
+  await click('[data-flag=xfiled]');
   check(await has('#dlg-filed[open] [data-refile]'), 'sheet not open');
   await click('[data-refile]');
   check(await ev(`return __cb.state().items.find((i) => i.id === 'xfiled').type`) === 'dress', 'not refiled');
-  check(!(await has('.card.hint.filed')), 'Check card still there');
+  check(!(await has('[data-flag]')), 'flag still there');
   await click('#dlg-filed [data-close]');
 });
 

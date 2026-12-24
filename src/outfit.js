@@ -8,10 +8,10 @@
 //   2. Scoring, among the outfits that pass: weather, vibe, colour, what you wore lately, favourites,
 //      your "goes with" pairs and what the app learned from Wear this / Another.
 // If the closet can't make a complete outfit, the result says what's missing instead of faking it.
-import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612230351';
-import { pairStyle, KIND_MOODS } from './catalog.js?v=202612230351';
-import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612230351';
-import { pairVerdict, needsLayer, noLayer, formalityOf, overlaps, VIBE_LEVEL, LEVELS, slotOf as ruleSlotOf } from './rules.js?v=202612230351';
+import { outfitHarmony, harmony, isNeutral } from './colour.js?v=202612241320';
+import { pairStyle, KIND_MOODS } from './catalog.js?v=202612241320';
+import { available, lastWorn, daysBetween, pairKey, todayISO } from './model.js?v=202612241320';
+import { pairVerdict, needsLayer, noLayer, formalityOf, overlaps, VIBE_LEVEL, LEVELS, slotOf as ruleSlotOf } from './rules.js?v=202612241320';
 
 export const SLOTS = ['outer', 'top', 'bottom', 'dress', 'shoes', 'bag', 'accessory'];
 export const SLOT_LABEL = { outer: 'Layer', top: 'Top', bottom: 'Bottom', dress: 'Dress', shoes: 'Shoes', bag: 'Bag', accessory: 'Extra' };

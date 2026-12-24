@@ -26,20 +26,23 @@ export function parsePlaces(json) {
   }));
 }
 
-// WMO weather codes → words and a small picture.
+// WMO weather codes → words and the name of a small drawing (src/glyphs.js).
 export function describeCode(code) {
-  if (code === 0) return { label: 'Clear', emoji: '☀️' };
-  if (code <= 2) return { label: 'Partly cloudy', emoji: '⛅' };
-  if (code === 3) return { label: 'Cloudy', emoji: '☁️' };
-  if (code === 45 || code === 48) return { label: 'Foggy', emoji: '🌫️' };
-  if (code >= 51 && code <= 57) return { label: 'Drizzle', emoji: '🌦️' };
-  if (code >= 61 && code <= 67) return { label: 'Rain', emoji: '🌧️' };
-  if (code >= 71 && code <= 77) return { label: 'Snow', emoji: '❄️' };
-  if (code >= 80 && code <= 82) return { label: 'Showers', emoji: '🌦️' };
-  if (code === 85 || code === 86) return { label: 'Snow showers', emoji: '🌨️' };
-  if (code >= 95) return { label: 'Thunderstorms', emoji: '⛈️' };
-  return { label: 'Weather', emoji: '🌤️' };
+  if (code === 0) return { label: 'Clear', glyph: 'sun' };
+  if (code <= 2) return { label: 'Partly cloudy', glyph: 'suncloud' };
+  if (code === 3) return { label: 'Cloudy', glyph: 'cloud' };
+  if (code === 45 || code === 48) return { label: 'Foggy', glyph: 'fog' };
+  if (code >= 51 && code <= 57) return { label: 'Drizzle', glyph: 'raincloud' };
+  if (code >= 61 && code <= 67) return { label: 'Rain', glyph: 'raincloud' };
+  if (code >= 71 && code <= 77) return { label: 'Snow', glyph: 'snowflake' };
+  if (code >= 80 && code <= 82) return { label: 'Showers', glyph: 'raincloud' };
+  if (code === 85 || code === 86) return { label: 'Snow showers', glyph: 'snowflake' };
+  if (code >= 95) return { label: 'Thunderstorms', glyph: 'storm' };
+  return { label: 'Weather', glyph: 'suncloud' };
 }
+
+// How each "say how it feels" choice is drawn.
+export const BUCKET_GLYPHS = { hot: 'sun', warm: 'suncloud', mild: 'leaf', cold: 'scarf' };
 
 const WET = (code) => (code >= 51 && code <= 67) || (code >= 71 && code <= 86) || code >= 95;
 
@@ -55,7 +58,7 @@ export function bucketFor(tempC) {
   return BUCKETS.find((b) => tempC >= b.min) || BUCKETS[BUCKETS.length - 1];
 }
 
-// Open-Meteo's answer → { tempC, highC, lowC, rainChance, rain, code, label, emoji, bucket, seasons }.
+// Open-Meteo's answer → { tempC, highC, lowC, rainChance, rain, code, label, glyph, bucket, seasons }.
 export function readForecast(json) {
   const d = json?.daily;
   if (!d || !Array.isArray(d.temperature_2m_max)) throw new Error('No forecast in the answer');
@@ -77,8 +80,8 @@ export function manualWeather(bucketId, rain) {
 function weatherFrom({ tempC, feelC, highC, lowC, rainChance, code, date = null, manual = false }) {
   const rain = rainChance >= 50 || WET(code);
   const bucket = bucketFor(feelC);
-  const { label, emoji } = describeCode(code);
-  return { tempC, feelC, highC, lowC, rainChance, rain, code, label, emoji, bucket: bucket.id, seasons: bucket.seasons, date, manual };
+  const { label, glyph } = describeCode(code);
+  return { tempC, feelC, highC, lowC, rainChance, rain, code, label, glyph, bucket: bucket.id, seasons: bucket.seasons, date, manual };
 }
 
 export const toF = (c) => Math.round((c * 9) / 5 + 32);

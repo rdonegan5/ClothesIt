@@ -1,10 +1,10 @@
 // Closet filters: a search line plus grouped choices. Pure (no browser), tested with node --test.
 // Inside a group a piece needs ANY of the picks (red OR pink); across groups it needs ALL of them
 // (tops AND red). Smart picks: not worn for a while, never worn, and "goes with" one chosen piece.
-import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612230351';
-import { nearestColour, guessColours, paletteById } from './colour.js?v=202612230351';
-import { lastWorn, daysBetween, todayISO } from './model.js?v=202612230351';
-import { goesWith, rulesOf } from './outfit.js?v=202612230351';
+import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612241320';
+import { nearestColour, guessColours, paletteById } from './colour.js?v=202612241320';
+import { lastWorn, daysBetween, todayISO } from './model.js?v=202612241320';
+import { goesWith, rulesOf } from './outfit.js?v=202612241320';
 
 export const GROUPS = ['type', 'colour', 'weather', 'mood', 'status', 'worn'];
 export const STATUS = [
