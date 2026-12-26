@@ -1,10 +1,10 @@
 // Everything ClothesIt keeps, except the photo files: one plain object saved in IndexedDB.
 // The functions change the state in place and return what they made; the app saves after each change.
-import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods } from './catalog.js?v=202612241320';
-import { guessColour, guessColours, paletteById } from './colour.js?v=202612241320';
-import { PATTERNS } from './icons.js?v=202612241320';
-import { cleanArrange } from './layout.js?v=202612241320';
-import { cleanRules } from './rules.js?v=202612241320';
+import { typeOf, defaultKind, TYPE_IDS, guessKind, guessPattern, suggestedWeather, suggestedMoods, OLD_SUGGESTED } from './catalog.js?v=202612260818';
+import { guessColour, guessColours, paletteById } from './colour.js?v=202612260818';
+import { PATTERNS } from './icons.js?v=202612260818';
+import { cleanArrange } from './layout.js?v=202612260818';
+import { cleanRules } from './rules.js?v=202612260818';
 
 const PATTERN_IDS = PATTERNS.map((p) => p.id);
 const cleanCredit = (c) => (c && typeof c === 'object' && typeof c.text === 'string' ? { text: c.text.slice(0, 300), url: typeof c.url === 'string' && /^https:\/\//.test(c.url) ? c.url : '' } : null);
@@ -23,7 +23,7 @@ export function emptyState() {
     customTags: [], // tags you made, offered as chips
     // vibe: { id, date } (Change vibe on Today; back to automatic the next day) · builtinOff: built-in rules
     // you switched off · filedOk: pieces you said are filed right even though the name says otherwise
-    settings: { unit: null, place: null, vibe: null, builtinOff: [], filedOk: [], installHintDismissed: false, persistAsked: false },
+    settings: { unit: null, place: null, vibe: null, builtinOff: [], filedOk: [], installHintDismissed: false, persistAsked: false, occasionsV: 1 },
   };
 }
 
@@ -95,6 +95,15 @@ export function normalise(raw) {
   s.customTags = strs(raw.customTags);
   s.settings = { ...s.settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) };
   for (const k of ['builtinOff', 'filedOk']) s.settings[k] = arr(s.settings[k]).filter((x) => typeof x === 'string');
+  // Once, for saves from before occasions were a hard filter: the moods older versions wrote onto every new
+  // hoodie and pair of sweatpants ("casual", "lounge") were never chosen by you, so they become a guess again.
+  if (!raw.settings?.occasionsV) {
+    for (const it of s.items) {
+      const old = OLD_SUGGESTED[it.kind];
+      if (old && it.moods.length === old.length && old.every((m) => it.moods.includes(m))) it.moods = suggestedMoods(it.kind);
+    }
+    s.settings.occasionsV = 1;
+  }
   return s;
 }
 

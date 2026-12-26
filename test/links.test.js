@@ -124,7 +124,7 @@ test('buying a wish: the photo, the note and the shop come along', () => {
   assert.equal(it.kind, 'sweatpants');
   assert.equal(it.photoId, 'p1');
   assert.equal(it.colours[0].id, 'grey');
-  assert.deepEqual(it.moods, ['cozy', 'lounge']);
+  assert.deepEqual(it.moods, ['cozy']); // a style; lounge and gym are guessed, not written on
   assert.equal(it.credit.url, w.link);
   assert.ok(it.notes.includes('Bought 22 Dec'));
   assert.equal(findWish(s, w.id), null);

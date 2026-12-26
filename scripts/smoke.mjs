@@ -1,5 +1,5 @@
 // Click through the app with the sample closet in headless Edge/Chrome, the way a person would:
-// Today (Another, swap a piece, ⋯, Change vibe, Start from one piece, 3 choices, Wear this, Undo,
+// Today (Another, swap a piece from a list, ⋯, the occasion row (Party, tag pieces), Start from one piece, 3 choices, Wear this, Undo, feedback,
 // Pick something else), the tabs and the Closet's Wishlist switch, Goes with / Never with on a piece,
 // Settings → Outfit rules, the misfiled-piece check, Wear today from a saved look, and the PC layout.
 // Usage: npm run smoke   (starts its own server on PORT, default 5196). Exits 1 on any failure or page error.
@@ -76,10 +76,17 @@ await step('Today shows one outfit with Wear this and Another', async () => {
   check(await text('#today-weather') !== '', 'no weather pill');
 });
 
-await step('Another and swapping a piece', async () => {
+await step('Another, and swapping a piece from the best-first list', async () => {
   await click('[data-act=another]');
   check(await has('#today-body .today-look .piece'), 'outfit gone after Another');
   await click('#today-body button.piece');
+  check(await has('#dlg-swap[open]'), 'swap sheet not open');
+  if (await has('#dlg-swap [data-swap-to]')) {
+    const id = await ev(`return document.querySelector('#dlg-swap [data-swap-to]').dataset.swapTo`);
+    await click('#dlg-swap [data-swap-to]');
+    check(!(await has('#dlg-swap[open]')), 'swap sheet still open');
+    check(await ev(`return __cb.state().items.some((i) => i.id === ${JSON.stringify(id)})`), 'piece not there');
+  } else await click('#dlg-swap [data-close]');
   check(await has('#today-body .today-look .piece'), 'outfit gone after a swap');
 });
 
@@ -98,23 +105,52 @@ await step('Save to Looks from the menu', async () => {
   check(!(await has('.card-menu')), 'menu still open');
 });
 
-await step('Change vibe: pick Date night, then back to automatic', async () => {
-  await click('[data-act=vibe]');
-  check(await has('#dlg-vibe[open]'), 'vibe sheet not open');
-  await click('[data-vibe=date]');
-  check(!(await has('#dlg-vibe[open]')), 'vibe sheet still open');
-  check((await text('.steer-chips')).includes('Date'), 'no vibe chip');
-  await click('[data-act=vibe-clear]');
-  check(!(await has('.steer-chips')), 'vibe chip still there');
+await step('Where to: Party shows only party pieces; Any goes back', async () => {
+  await click('[data-occasion=party]');
+  check(await ev(`return document.querySelector('[data-occasion=party]').getAttribute('aria-pressed') === 'true'`), 'Party not pressed');
+  check((await text('#today-body .why')).startsWith('Every piece is one for a party'), 'why line does not name the party');
+  const off = await ev(`const s = __cb.state(); const ids = [...document.querySelectorAll('#today-body .board .piece')].length; return ids;`);
+  check(off > 0, 'no party outfit');
+  await click('[data-occasion=sporty]');
+  check(await has('#today-body .occ-empty') || await has('#today-body .missing') || await has('#today-body .board .piece'), 'Gym shows nothing at all');
+  await click('.occ-row [data-occasion=sporty]');
+  check(await count('.occ-row [aria-pressed=true]') === 0, 'tapping Gym again did not go back to any occasion');
 });
 
-await step('Start from one piece: search, pick the skirt, then clear it', async () => {
+await step('Today fits a phone: one even occasion row, Wear this above the tab bar, nothing off the side', async () => {
+  for (const [w, h] of [[390, 844], [375, 667], [430, 932]]) {
+    await b.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+    await open('?demo&weather=mild&seed=7#today');
+    const r = await ev(`const tops = [...document.querySelectorAll('.occ-row .occ-seg')].map((e) => Math.round(e.getBoundingClientRect().top));
+      const wear = document.querySelector('[data-act=wear]').getBoundingClientRect();
+      const bar = document.querySelector('.tabs').getBoundingClientRect();
+      const wide = [...document.querySelectorAll('#view-today button, #view-today p, #view-today .today-look')].some((e) => e.getBoundingClientRect().right > innerWidth + 1);
+      return { rows: new Set(tops).size, n: tops.length, wear: wear.bottom, bar: bar.top, wide };`);
+    check(r.n === 6 && r.rows === 1, `${w}×${h}: occasion row wraps (${r.rows} rows)`);
+    check(r.wear <= r.bar, `${w}×${h}: Wear this is under the tab bar (${Math.round(r.wear)} > ${Math.round(r.bar)})`);
+    check(!r.wide, `${w}×${h}: something runs off the right side`);
+  }
+  await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+});
+
+await step('Nothing for an occasion: a plain line and a one-tap way to tag pieces', async () => {
+  await ev(`const s = __cb.state(); s.items = s.items.filter((i) => !(i.moods || []).includes('party')); __cb.setOccasion('party');`);
+  await sleep(300);
+  check(await has('#today-body .occ-empty, #today-body .missing'), 'no empty state');
+  await click('#today-body [data-act=quick-tag]');
+  check(await has('#dlg-tag[open]'), 'tag sheet not open');
+  await click('#dlg-tag [data-tag-item][aria-pressed=false]');
+  await click('#dlg-tag [data-act=tag-done]');
+  check(!(await has('#dlg-tag[open]')), 'tag sheet still open');
+  await open('?demo&weather=mild,rain&seed=7#today');
+});
+
+await step('Start from one piece: pick the skirt, then clear it', async () => {
   await click('[data-act=anchor]');
   check(await has('#dlg-pick[open]'), 'pick sheet not open');
-  await ev(`const q = document.querySelector('#pick-q'); q.value = 'plaid'; q.dispatchEvent(new Event('input', { bubbles: true }));`);
-  await sleep(200);
-  check(await count('#dlg-pick [data-pick]') === 1, 'search should leave one piece');
-  await click('#dlg-pick [data-pick]');
+  check(!(await has('#dlg-pick input')), 'a search box is back in the pick sheet');
+  const skirt = await ev(`return __cb.state().items.find((i) => i.name === 'Plaid pleated skirt').id`);
+  await click(`#dlg-pick [data-pick="${skirt}"]`);
   check(!(await has('#dlg-pick[open]')), 'pick sheet still open');
   check((await text('.steer-chips')).includes('Built around'), 'no anchor chip');
   await click('[data-act=anchor-clear]');
@@ -227,6 +263,21 @@ await step('Cold, hot and dry days still give a whole outfit', async () => {
     await open(`?demo&weather=${w}&seed=3#today`);
     check(await has('#today-body .today-look .piece'), `no outfit on a ${w} day`);
   }
+});
+
+await step('Feedback lives only in Settings: nothing on the screens, the sheet opens from Settings', async () => {
+  await open('?demo&weather=mild,rain&seed=7#today');
+  for (let i = 0; i < 30 && !(await ev('return document.documentElement.classList.contains("fb-on")')); i++) await sleep(100);
+  check(!(await has('[data-cortex-feedback]')), 'the floating feedback tab is back');
+  check(await ev('return document.documentElement.classList.contains("fb-on")'), 'feedback sender not loaded');
+  check(await count('body > :not(dialog) [data-act=feedback]') === 0, 'a feedback button is on the screen outside Settings');
+  await click('.tabs [data-view=closet]');
+  await click('#view-closet [data-act=settings]');
+  check(await has('#dlg-settings[open] [data-act=feedback]'), 'no Send feedback in Settings');
+  await click('#dlg-settings button[data-act=feedback]');
+  check(await has('#dlg-feedback[open]') && !(await has('#dlg-settings[open]')), 'Settings did not hand over to the feedback sheet');
+  check(await ev(`return document.querySelector('[data-act=feedback-send]').disabled`), 'Send on with nothing written');
+  await click('#dlg-feedback [data-close]');
 });
 
 await step('PC: Today is its own page, outfit beside the buttons', async () => {

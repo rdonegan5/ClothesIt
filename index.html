@@ -13,10 +13,10 @@
     <meta name="description" content="Snap or type your clothes, tag them, and get an outfit for today's weather and mood. Free, no sign-up; your photos never leave your phone." />
     <script>try{var t=(location.search.match(/[?&]theme=(\w+)/)||[])[1]||localStorage.getItem('cb-theme');if(t==='wardrobe'){document.documentElement.dataset.theme='wardrobe';document.querySelector('meta[name=theme-color]').content='#1f1611'}}catch(e){}</script>
     <script>try{if(localStorage.getItem('cb-empty')==='1'&&!/[?&]demo/.test(location.search))document.documentElement.classList.add('closet-empty')}catch(e){}</script>
-    <link rel="stylesheet" href="style.css?v=202612241320" />
+    <link rel="stylesheet" href="style.css?v=202612260818" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="icon" href="favicon.svg?v=202612241320" type="image/svg+xml" />
+    <link rel="icon" href="favicon.svg?v=202612260818" type="image/svg+xml" />
   </head>
   <body data-view="today" data-closet="clothes">
     <div class="corner tl" aria-hidden="true"></div>
@@ -75,8 +75,7 @@
         <span>Looks</span>
       </button>
       <div id="side-filter" class="side-filter wide-only" aria-label="Filter the closet"></div>
-      <button type="button" class="side-settings wide-only" data-act="settings"><i data-g="gear" data-tone="colour" data-size="24"></i><span>Settings</span></button>
-    </nav>
+      <button type="button" class="side-settings wide-only" data-act="settings"><i data-g="gear" data-tone="colour" data-size="24"></i><span>Settings</span></button>    </nav>
 
     <dialog id="dlg-add" class="sheet" aria-label="Add clothes"></dialog>
     <dialog id="dlg-item" class="sheet tall" aria-label="Clothing item"></dialog>
@@ -89,7 +88,9 @@
     <dialog id="dlg-log" class="sheet tall" aria-label="Log today&#39;s outfit"></dialog>
     <dialog id="dlg-wish" class="sheet tall" aria-label="Wish"></dialog>
     <dialog id="dlg-settings" class="sheet tall" aria-label="Settings and backup"></dialog>
-    <dialog id="dlg-vibe" class="sheet" aria-label="Change vibe"></dialog>
+    <dialog id="dlg-swap" class="sheet" aria-label="Choose another piece"></dialog>
+    <dialog id="dlg-tag" class="sheet tall" aria-label="Tag pieces for an occasion"></dialog>
+    <dialog id="dlg-feedback" class="sheet" aria-label="Send feedback"></dialog>
     <dialog id="dlg-pick" class="sheet tall" aria-label="Pick a piece"></dialog>
     <dialog id="dlg-rules" class="sheet tall" aria-label="Outfit rules"></dialog>
     <dialog id="dlg-filed" class="sheet tall" aria-label="Pieces that may be filed wrong"></dialog>
@@ -98,7 +99,7 @@
     <input id="file-backup" type="file" accept="application/json,.json" hidden />
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script type="module" src="src/app.js?v=202612241320"></script>
-    <script type="module" src="src/feedback-init.js?v=202612241320"></script>
+    <script type="module" src="src/app.js?v=202612260818"></script>
+    <script type="module" src="src/feedback-init.js?v=202612260818"></script>
   </body>
 </html>

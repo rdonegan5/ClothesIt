@@ -1,7 +1,7 @@
 // A sample closet, shown with ?demo (for screenshots and for trying the app). It is never saved.
-import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612241320';
-import { guessPattern } from './catalog.js?v=202612241320';
-import { paletteById } from './colour.js?v=202612241320';
+import { emptyState, addItem, saveOutfit, wear, addWish, todayISO } from './model.js?v=202612260818';
+import { guessPattern } from './catalog.js?v=202612260818';
+import { paletteById } from './colour.js?v=202612260818';
 
 const c = (id) => paletteById(id).hex;
 
@@ -24,8 +24,10 @@ export function demoState(today = todayISO()) {
   const boots = add('Brown ankle boots', 'boots', 'brown', ['autumn', 'winter', 'rainy'], ['casual', 'chic']);
   const flats = add('Ballet flats', 'flats', 'beige', ['spring', 'summer'], ['cute', 'work']);
   add('Strappy heels', 'heels', 'burgundy', [], ['date', 'party']);
-  const coat = add('Camel coat', 'coat', 'camel', ['autumn', 'winter', 'rainy'], ['chic', 'work']);
-  add('Denim jacket', 'jacket', 'denim', ['spring', 'autumn'], ['casual']);
+  add('Black leggings', 'leggings', 'black', [], ['sporty', 'lounge']);
+  add('Black puffer', 'puffer', 'black', ['winter'], ['sporty', 'casual']);
+  const coat = add('Camel coat', 'coat', 'camel', ['autumn', 'winter', 'rainy'], ['chic', 'work', 'casual', 'date', 'party']);
+  add('Denim jacket', 'jacket', 'denim', ['spring', 'autumn'], ['casual', 'date']);
   const bag = add('Tan shoulder bag', 'handbag', 'camel', [], ['chic', 'work']);
   add('Canvas tote', 'tote', 'cream', [], ['casual']);
   add('Navy striped tee', 'tshirt', 'cream', ['spring', 'summer'], ['casual', 'cute'], { colour2: c('navy') });

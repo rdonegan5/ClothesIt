@@ -1,10 +1,12 @@
 // Closet filters: a search line plus grouped choices. Pure (no browser), tested with node --test.
 // Inside a group a piece needs ANY of the picks (red OR pink); across groups it needs ALL of them
-// (tops AND red). Smart picks: not worn for a while, never worn, and "goes with" one chosen piece.
-import { KIND_LABELS, guessKind, moodsOf, weatherOf } from './catalog.js?v=202612241320';
-import { nearestColour, guessColours, paletteById } from './colour.js?v=202612241320';
-import { lastWorn, daysBetween, todayISO } from './model.js?v=202612241320';
-import { goesWith, rulesOf } from './outfit.js?v=202612241320';
+// (tops AND red). Occasions are the exception: Party + Work means pieces for both, never either, and it
+// uses the same test as the Today picker (forOccasion), so the closet and Today agree.
+// Smart picks: not worn for a while, never worn, and "goes with" one chosen piece.
+import { KIND_LABELS, guessKind, moodsOf, weatherOf, occasionsOf, forOccasion, occasionLabel } from './catalog.js?v=202612260818';
+import { nearestColour, guessColours, paletteById } from './colour.js?v=202612260818';
+import { lastWorn, daysBetween, todayISO } from './model.js?v=202612260818';
+import { goesWith, rulesOf } from './outfit.js?v=202612260818';
 
 export const GROUPS = ['type', 'colour', 'weather', 'mood', 'status', 'worn'];
 export const STATUS = [
@@ -58,7 +60,7 @@ export function matchesSearch(item, q) {
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const colours = coloursOf(item);
-  const hay = [item.name, KIND_LABELS[item.kind], item.kind, ...colours.map((id) => paletteById(id)?.name || id), ...item.moods, ...item.weather, ...item.tags, ...moodsOf(item)].join(' ').toLowerCase();
+  const hay = [item.name, KIND_LABELS[item.kind], item.kind, ...colours.map((id) => paletteById(id)?.name || id), ...item.moods, ...item.weather, ...item.tags, ...moodsOf(item), ...occasionsOf(item).map((o) => `${o} ${occasionLabel(o)}`)].join(' ').toLowerCase();
   const whole = new Set(hay.split(/[^a-z0-9]+/));
   return words.every((w) => (w.length <= 2 ? whole.has(w) : hay.includes(w)) || guessColours(w).some((id) => colours.includes(id)) || guessKind(w) === item.kind);
 }
@@ -90,7 +92,7 @@ export function applyFilters(state, f, today = todayISO()) {
     if (f.type.length && !f.type.includes(it.type)) continue;
     if (f.colour.length && !coloursOf(it).some((c) => f.colour.includes(c))) continue;
     if (f.weather.length && !weatherOf(it).some((w) => f.weather.includes(w))) continue;
-    if (f.mood.length && !moodsOf(it).some((m) => f.mood.includes(m)) && !it.tags.some((t) => f.mood.includes(t))) continue;
+    if (f.mood.length && !f.mood.every((m) => forOccasion(it, m))) continue;
     if (f.status.length && !statusPass(it, f.status)) continue;
     if (f.worn.length && !wornPass(it, f.worn, worn, today)) continue;
     if (!matchesSearch(it, f.q)) continue;

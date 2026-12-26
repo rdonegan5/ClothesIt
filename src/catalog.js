@@ -42,18 +42,67 @@ export const WEATHER_TAGS = [
   { id: 'rainy', label: 'Rainy', glyph: 'umbrella' },
 ];
 
-// Mood / style / occasion chips (also the picker on the Today screen).
-export const MOOD_TAGS = [
+// Occasions (where you're going: the picker on Today, a hard filter) and styles (how it feels: a tag).
+// Both live in item.moods; the ids never change, so old saves keep working.
+export const OCCASION_TAGS = [
   { id: 'casual', label: 'Casual', glyph: 'daisy' },
-  { id: 'cozy', label: 'Cozy', glyph: 'mug' },
-  { id: 'cute', label: 'Cute', glyph: 'bow' },
-  { id: 'chic', label: 'Chic', glyph: 'pearls' },
-  { id: 'sporty', label: 'Sporty', glyph: 'sneaker' },
   { id: 'work', label: 'Work', glyph: 'briefcase' },
   { id: 'date', label: 'Date night', glyph: 'letter' },
   { id: 'party', label: 'Party', glyph: 'balloon' },
+  { id: 'sporty', label: 'Gym', glyph: 'sneaker' },
   { id: 'lounge', label: 'Lounge', glyph: 'cloud' },
 ];
+export const STYLE_TAGS = [
+  { id: 'cozy', label: 'Cozy', glyph: 'mug' },
+  { id: 'cute', label: 'Cute', glyph: 'bow' },
+  { id: 'chic', label: 'Chic', glyph: 'pearls' },
+];
+export const MOOD_TAGS = [...OCCASION_TAGS, ...STYLE_TAGS];
+export const OCCASIONS = OCCASION_TAGS.map((o) => o.id);
+export const isOccasion = (id) => OCCASIONS.includes(id);
+export const occasionLabel = (id) => MOOD_TAGS.find((m) => m.id === id)?.label || id;
+
+// ---------- Which occasions a piece is for ----------
+// Your own tags win. A piece you haven't tagged gets a guess: from words in its name first ("sequin",
+// "gym", "tailored"), else from its kind. The guess is shown as a guess, and one tap on a chip makes it yours.
+const KIND_OCCASIONS = {
+  tshirt: ['casual', 'sporty', 'lounge'], longsleeve: ['casual', 'lounge'], tank: ['casual', 'sporty', 'date', 'party'], croptop: ['casual', 'date', 'party'],
+  blouse: ['work', 'date'], sweater: ['casual', 'work', 'lounge'], hoodie: ['casual', 'sporty', 'lounge'], cardigan: ['casual', 'work', 'lounge'], vest: ['work'],
+  jeans: ['casual', 'date'], trousers: ['work'], sweatpants: ['lounge', 'sporty'], skirt: ['casual', 'work', 'date', 'party'], shorts: ['casual', 'sporty', 'lounge'], leggings: ['sporty', 'lounge', 'casual'],
+  dress: ['casual', 'date', 'party'], longdress: ['casual', 'date', 'party'], jumpsuit: ['casual', 'date', 'party'],
+  sneakers: ['casual', 'sporty', 'lounge'], heels: ['date', 'party', 'work'], boots: ['casual', 'work', 'date', 'party'], flats: ['casual', 'work', 'date'], loafers: ['work', 'casual'], sandals: ['casual', 'lounge'],
+  coat: ['casual', 'work', 'date', 'party'], jacket: ['casual', 'date', 'party'], blazer: ['work'], puffer: ['casual', 'sporty', 'lounge'],
+  handbag: ['work', 'date', 'party'], tote: ['casual', 'work'], backpack: ['casual', 'sporty'],
+  hat: ['casual'], cap: ['casual', 'sporty'], beanie: ['casual', 'lounge', 'sporty'], scarf: ['casual', 'work', 'date'],
+  necklace: ['work', 'date', 'party'], earrings: ['work', 'date', 'party', 'casual'], bracelet: ['casual', 'work', 'date', 'party'], bow: ['casual', 'date'], belt: ['casual', 'work', 'date'], sunglasses: ['casual'],
+};
+// Words in a name that say the occasion outright (they replace the kind's guess).
+const NAME_OCCASIONS = [
+  [/\b(sequins?|glitter\w*|sparkl\w*|metallic|cocktail|clubbing|party|bodycon|corset|satin|slip|velvet|clutch|strappy)\b/, ['party', 'date']],
+  [/\b(mini)\b/, ['casual', 'date', 'party']],
+  [/\b(gym|sports?|running|training|yoga|athletic|workout|tennis|pilates)\b/, ['sporty']],
+  [/\b(office|work|business|tailored|pencil|suit|smart|blazer)\b/, ['work']],
+  [/\b(pyjamas?|pajamas?|pjs?|lounge\w*|fluffy|fleece|sleep\w*|slippers?)\b/, ['lounge']],
+];
+export function guessOccasions(item) {
+  const name = String(item?.name || '').toLowerCase();
+  const hit = [...new Set(NAME_OCCASIONS.filter(([re]) => re.test(name)).flatMap(([, o]) => o))];
+  if (hit.length) return hit;
+  return [...(KIND_OCCASIONS[item?.kind] || ['casual'])];
+}
+// Your own occasion tags on a piece (moods or custom tags), or [] if you haven't tagged any.
+export const taggedOccasions = (item) => [...new Set([...(item?.moods || []), ...(item?.tags || [])].filter(isOccasion))];
+export const occasionsGuessed = (item) => !taggedOccasions(item).length;
+export function occasionsOf(item) {
+  const own = taggedOccasions(item);
+  return own.length ? own : guessOccasions(item);
+}
+// Is this piece for this occasion (or style)? The hard filter behind the Today picker and the closet filter.
+export function forOccasion(item, id) {
+  if (!id) return true;
+  if (isOccasion(id)) return occasionsOf(item).includes(id);
+  return moodsOf(item).includes(id) || (item.tags || []).includes(id);
+}
 
 // Words in a typed name → kind. The garment is the last of them ("dress pants" are trousers, "denim jacket"
 // a jacket, "t-shirt dress" a dress); a longer phrase beats a shorter one that ends at the same place.
@@ -64,7 +113,7 @@ const KIND_WORDS = [
   ['long sleeve blouse', 'blouse'], ['long sleeve sweater', 'sweater'], ['long sleeve cardigan', 'cardigan'], ['long sleeve hoodie', 'hoodie'], ['long sleeve crop top', 'croptop'],
   ['long sleeve', 'longsleeve'], ['henley', 'longsleeve'], ['thermal top', 'longsleeve'], ['thermal shirt', 'longsleeve'], ['thermal tee', 'longsleeve'], ['ls', 'longsleeve'],
   ['t-shirt', 'tshirt'], ['tshirt', 'tshirt'], ['tee', 'tshirt'], ['crop top', 'croptop'], ['cropped tee', 'croptop'], ['sweater vest', 'vest'], ['waistcoat', 'vest'], ['puffer vest', 'puffer'], ['vest', 'vest'], ['camisole', 'tank'], ['cami', 'tank'], ['tank', 'tank'],
-  ['blouse', 'blouse'], ['shirt', 'blouse'], ['button', 'blouse'], ['top', 'tshirt'], ['bodysuit', 'tank'],
+  ['blouse', 'blouse'], ['shirt', 'blouse'], ['button', 'blouse'], ['top', 'tshirt'], ['bodysuit', 'tank'], ['sports bra', 'tank'], ['bralette', 'tank'], ['bra', 'tank'],
   ['sweatshirt', 'hoodie'], ['sweat shirt', 'hoodie'], ['crewneck', 'hoodie'], ['hoodie', 'hoodie'], ['cardigan', 'cardigan'], ['cardi', 'cardigan'], ['sweater', 'sweater'], ['jumper', 'sweater'], ['knit', 'sweater'], ['pullover', 'sweater'], ['turtleneck', 'sweater'],
   ['jeans', 'jeans'], ['denim', 'jeans'], ['shorts', 'shorts'],
   // Sweats before "pants", so "track pants" is sweatpants, and after shorts, so "sweat shorts" stay shorts.
@@ -142,7 +191,10 @@ export function suggestedWeather(kind) {
 
 // Moods a kind implies when the item has none of its own (offered when added by name, used by the
 // generator and the Mood filter). Only kinds with a clear feel are listed.
-export const KIND_MOODS = { sweatpants: ['cozy', 'lounge'], hoodie: ['cozy', 'casual'] };
+// Styles only: occasions are guessed by guessOccasions() and never written onto a piece for you.
+export const KIND_MOODS = { sweatpants: ['cozy'], hoodie: ['cozy'] };
+// What older versions wrote onto new pieces as their moods; read as "not tagged by you" (see model.js).
+export const OLD_SUGGESTED = { sweatpants: ['cozy', 'lounge'], hoodie: ['cozy', 'casual'] };
 export const suggestedMoods = (kind) => [...(KIND_MOODS[kind] || [])];
 // An item's moods: its own, or the ones its kind implies.
 export const moodsOf = (item) => (item.moods?.length ? item.moods : KIND_MOODS[item.kind] || []);

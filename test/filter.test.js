@@ -45,17 +45,19 @@ test('sweatpants: a bottom with its own drawing, found by joggers / sweats / tra
   const svg = iconSVG('sweatpants', '#9b9799');
   assert.ok(svg.includes('<svg') && svg.includes('9b9799'.slice(0, 3)) || svg.includes('#9b9799'));
   assert.deepEqual(suggestedWeather('sweatpants'), ['autumn', 'winter']);
-  assert.deepEqual(suggestedMoods('sweatpants'), ['cozy', 'lounge']);
+  // A style only: the occasions (lounge, gym) are a guess, never written onto the piece for you.
+  assert.deepEqual(suggestedMoods('sweatpants'), ['cozy']);
   const it = itemFromName('Grey joggers');
   assert.equal(it.kind, 'sweatpants');
-  assert.deepEqual(it.moods, ['cozy', 'lounge']);
+  assert.deepEqual(it.moods, ['cozy']);
   assert.equal(clothingQuery('Grey joggers', KIND_LABELS.sweatpants), 'sweatpants');
 });
 
 test('sweatpants in the generator: cosy and cold yes, heat and date night no, hoodies over heels', () => {
   const sw = { id: 'a', kind: 'sweatpants', type: 'bottom', moods: [], tags: [], weather: [] };
-  assert.ok(moodFit(sw, 'lounge') > 1 && moodFit(sw, 'cozy') > 1);
-  assert.ok(moodFit(sw, 'date') < 0.6);
+  assert.ok(moodFit(sw, 'lounge') >= 1 && moodFit(sw, 'cozy') >= 1);
+  assert.equal(moodFit(sw, 'date'), 0); // not for a date: it never gets in
+
   assert.equal(weatherFit(sw, { bucket: 'hot', seasons: ['summer'], rain: false }) <= 0.05, true);
   const hoodie = { id: 'b', kind: 'hoodie', type: 'top', colour: '#9b9799' };
   const heels = { id: 'c', kind: 'heels', type: 'shoes', colour: '#9b9799' };
@@ -94,7 +96,9 @@ test('within a group any pick passes (red OR pink); across groups all must (tops
 
 test('mood and weather use what the kind implies when a piece has no tags of its own', () => {
   const { s } = closet();
-  assert.deepEqual(names(applyFilters(s, toggle(emptyFilters(), 'mood', 'lounge'), TODAY)), ['Grey joggers']);
+  // Untagged pieces count by their guess (a sweater, a hoodie, joggers, sneakers and a tee can be lounge);
+  // the red tee is tagged casual by hand, so it isn't.
+  assert.deepEqual(names(applyFilters(s, toggle(emptyFilters(), 'mood', 'lounge'), TODAY)), ['Pink sweater', 'Grey hoodie', 'Grey joggers', 'White sneakers', 'White tee']);
   const winter = names(applyFilters(s, toggle(emptyFilters(), 'weather', 'winter'), TODAY));
   assert.ok(winter.includes('Grey joggers') && winter.includes('Grey hoodie') && !winter.includes('Red t-shirt'));
 });
@@ -127,7 +131,7 @@ test('search: every word must match; colour words and kind words count', () => {
   assert.deepEqual(by('rose'), ['Pink sweater']); // a colour word for pink
   assert.deepEqual(by('trackpants'), ['Grey joggers']); // a kind word for sweatpants
   assert.deepEqual(by('sweatpants'), ['Grey joggers']);
-  assert.deepEqual(by('lounge'), ['Grey joggers']);
+  assert.deepEqual(by('lounge'), ['Pink sweater', 'Grey hoodie', 'Grey joggers', 'White sneakers', 'White tee']); // the same as the Lounge filter
   assert.deepEqual(by('  '), names({ items: s.items }));
   assert.equal(matchesSearch(s.items[0], 'purple'), false);
 });

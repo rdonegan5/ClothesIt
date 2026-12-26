@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/model.js';
-import { guessKind } from '../src/catalog.js';
+import { guessKind, isOccasion, forOccasion } from '../src/catalog.js';
 import { generate, choices, reshuffle, makeContext, explain, missingLine, outfitLevel, goesWith, rulesOf } from '../src/outfit.js';
 import { pairVerdict, problems, misfiled, setPair, userPair, addRule, removeRule, cleanRules, learnedPairs, formalityOf, selectorOptions, selectorLabel } from '../src/rules.js';
 import { manualWeather } from '../src/weather.js';
@@ -28,11 +28,12 @@ function haveSlots(s, o) {
 }
 
 // Every problem the outfit has that it didn't own up to in `missing`.
-function hidden(s, o, weather) {
+// Lounge is at home: shoes and a coat are a maybe there.
+function hidden(s, o, weather, mood = null) {
   const said = new Set(o.missing.map((m) => m.slot));
   return problems(itemsOf(s, o), { weather, rules: rulesOf(s), have: haveSlots(s, o) }).filter((p) => {
-    if (p.code === 'no-shoes') return !said.has('shoes');
-    if (p.code === 'no-layer') return !said.has('outer');
+    if (p.code === 'no-shoes') return !said.has('shoes') && mood !== 'lounge';
+    if (p.code === 'no-layer') return !said.has('outer') && mood !== 'lounge';
     if (p.code === 'half') return !said.has('top') && !said.has('bottom');
     if (p.code === 'no-base') return !said.has('top') && !said.has('dress');
     return true; // double, dress-and, hot-layer, clash: never allowed
@@ -50,9 +51,13 @@ test('never a wrong outfit: one top + bottom or one dress, shoes, a layer when c
     for (const mood of MOODS)
       for (let seed = 1; seed <= 8; seed++) {
         const o = generate(s, makeContext(s, { weather, mood, today: T, seed }));
-        const bad = hidden(s, o, weather);
+        const bad = hidden(s, o, weather, mood);
         assert.deepEqual(bad, [], `${weather?.bucket} ${mood} seed ${seed}: ${bad.map((b) => b.text).join(', ')}`);
-        assert.equal(o.missing.length, 0, 'the sample closet always makes a complete outfit');
+        // Complete for every occasion the Today picker offers; a style (cozy) may honestly come up short,
+        // and then only because nothing is tagged for it, never by showing something that isn't.
+        if (!mood || isOccasion(mood)) assert.equal(o.missing.length, 0, `the sample closet makes a complete ${mood} outfit (${weather?.bucket})`);
+        else assert.ok(o.missing.every((m) => m.why === 'occasion'), o.missing.map((m) => m.why).join());
+        for (const id of Object.values(o.pieces)) assert.ok(forOccasion(s.items.find((i) => i.id === id), mood), `${mood}: ${id}`);
         n++;
       }
   assert.ok(n > 400);
@@ -75,7 +80,7 @@ test('never a wrong outfit, random closets', () => {
       for (const mood of [null, 'work', 'lounge', 'date']) {
         const o = generate(s, makeContext(s, { weather, mood, today: T, seed: c * 31 + 1 }));
         if (!o) continue;
-        const bad = hidden(s, o, weather);
+        const bad = hidden(s, o, weather, mood);
         assert.deepEqual(bad, [], `closet ${s.items.map((i) => i.name).join(', ')} / ${weather?.bucket} ${mood}: ${bad.map((b) => b.text).join(', ')}`);
       }
   }
@@ -225,7 +230,8 @@ test('the why line: weather, your pairs, the vibe; the level of dressed-up', () 
   const byId = new Map(s.items.map((i) => [i.id, i]));
   const ctx = makeContext(s, { weather: manualWeather('cold', false), mood: 'casual', today: T, seed: 1 });
   const why = explain({ outer: by['Camel coat'].id, top: by['White tee'].id, bottom: by['Blue jeans'].id, shoes: by['White sneakers'].id }, byId, ctx);
-  assert.match(why, /^Cold out, so your camel coat on top; you said the white tee goes with the blue jeans; dressed for casual\.$/);
+  // The occasion first (every piece is for it: that's the filter), then the weather and your pairs.
+  assert.match(why, /^Every piece is one for a casual day; cold out, so your camel coat on top; you said the white tee goes with the blue jeans\.$/);
   assert.equal(outfitLevel([by['White tee'], by['Blue jeans']]), 'casual to smart');
 });
 

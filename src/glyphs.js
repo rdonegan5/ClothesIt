@@ -7,7 +7,7 @@
 //   ink:    a wash of currentColor with a currentColor outline (actions inside buttons), so the drawing
 //           follows its button's text colour: white on the main button, brass in the Wardrobe style.
 //   outline: currentColor lines, no fill (a switch that is off, e.g. a favourite not yet picked).
-import { iconColours } from './icons.js?v=202612241320';
+import { iconColours } from './icons.js?v=202612260818';
 
 export const HUES = {
   blush: '#f4b3c0', petal: '#f6c1cb', rose: '#e47b92', butter: '#f7d27a', peach: '#f5c09c', sage: '#b8c4a0',
